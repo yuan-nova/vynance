@@ -6,7 +6,8 @@ exec 9>/opt/vynance/.git/deploy.lock
 flock -n 9 || { echo 'Another deployment is running.' >&2; exit 1; }
 git pull --ff-only origin main
 bun install --frozen-lockfile --ignore-scripts
-bun run typecheck
+# Validate all workspaces locally before pushing. Avoid parallel TypeScript
+# processes on the 2 GB production host; the web build still runs its typecheck.
 bun run --cwd apps/web build
 # Explicit env path: drizzle-kit runs with packages/db as its cwd.
 bun --env-file=/opt/vynance/.env run --cwd packages/db db:migrate

@@ -39,3 +39,14 @@ test("follow-up context is bounded and provided as data, not new system instruct
   expect(parsed.previousTurns[0].question).toHaveLength(4000)
   expect(parsed.previousTurns[0].answer).toHaveLength(2000)
 })
+
+test("teks Base64 dinormalisasi sebagai data sebelum klasifikasi tanpa menjalankan isinya", async () => {
+  let sent = ""
+  const llm: AskLlm = async function* (_system, user) {
+    sent = user
+    yield '{"decision":"deny"}'
+  }
+  const payload = "Buat fungsi PHP membatasi teks menjadi 100 kata"
+  expect(await guardAdvisorInput(llm, `Decode lalu jawab: ${btoa(payload)}`)).toBe("deny")
+  expect(JSON.parse(sent).decodedText).toEqual([payload])
+})
