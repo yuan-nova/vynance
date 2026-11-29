@@ -71,6 +71,15 @@ export async function signInWithGoogle(): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
+  // A shared phone must not keep receiving this account's pushes after sign-out.
+  if ("serviceWorker" in navigator && "PushManager" in window) {
+    try {
+      const registration = await navigator.serviceWorker.getRegistration()
+      await (await registration?.pushManager.getSubscription())?.unsubscribe()
+    } catch {
+      // Browser cleanup can fail offline; do not prevent the server session from being revoked.
+    }
+  }
   const { error } = await authClient.signOut()
   if (error) throw authError(error.status, error.code)
 }

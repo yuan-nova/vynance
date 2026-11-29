@@ -10,7 +10,9 @@ import { Switch } from "@/components/Switch"
 import { TextField } from "@/components/TextField"
 import { TopBar } from "@/components/TopBar"
 import { DeleteAccountForm, exportUrl, useDeleteAccount, useDeletionPreview } from "@/features/account"
+import { AgendaSettingsSection } from "@/features/agenda"
 import { useMe, useUpdateMe } from "@/features/auth"
+import { useActiveBook } from "@/features/books"
 import { useT } from "@/lib/hooks/useT"
 import { showSnackbar } from "@/lib/snackbar"
 
@@ -19,6 +21,7 @@ export function SettingsPage() {
   const navigate = useNavigate()
   const t = useT()
   const me = useMe().data
+  const book = useActiveBook()
   const update = useUpdateMe()
   const [name, setName] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -81,6 +84,7 @@ export function SettingsPage() {
             </div>
           </section>
 
+          {book ? <AgendaSettingsSection key={book.id} bookId={book.id} /> : null}
           <section className="section" aria-labelledby="set-account">
             <h2 id="set-account" className="h2">
               {t("settings.account")}

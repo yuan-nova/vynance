@@ -8,7 +8,7 @@ const imageContent = (url: string) => ({
 })
 const DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 // Ruang untuk jawaban dan usulan aksi terstruktur, termasuk analisis dokumen.
-const MAX_TOKENS = 4000
+const MAX_TOKENS = 8000
 const REFUSED = "\n\nMaaf, pertanyaan ini belum bisa dijawab."
 
 // Bentuk respons OpenRouter (snake_case dari API).

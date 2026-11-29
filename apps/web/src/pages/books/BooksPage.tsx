@@ -87,8 +87,8 @@ export function BooksPage() {
       {settings.data ? (
         <section className="card section">
           <Switch
-            label="Peringatan anggaran 90%"
-            hint="Semua anggota diberi tahu saat kategori mencapai 90% dan 100% anggaran bulan ini."
+            label="Peringatan keuangan"
+            hint="Beri tahu anggota saat anggaran mencapai 90% atau 100%, atau kas tercatat berisiko tidak cukup untuk pembayaran terjadwal dalam 7 hari."
             checked={settings.data.budgetAlertEnabled}
             onChange={(budgetAlertEnabled) =>
               saveSettings.mutate(

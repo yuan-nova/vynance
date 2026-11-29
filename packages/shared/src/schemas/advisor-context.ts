@@ -2,6 +2,7 @@ import { z } from "zod"
 import type { AdvisorDialogue } from "./advisor-chat"
 
 export type AdvisorOutputContext = {
+  financialEvidence?: unknown[]
   proposals?: AdvisorDialogue["drafts"]
   activeDrafts?: AdvisorDialogue["drafts"]
 }

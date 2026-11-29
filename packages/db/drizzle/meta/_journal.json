@@ -183,6 +183,20 @@
       "when": 1795946567545,
       "tag": "0025_sleepy_hairball",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "5",
+      "when": 1795965361710,
+      "tag": "0026_cold_norman_osborn",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "5",
+      "when": 1795986735022,
+      "tag": "0027_silky_lord_hawal",
+      "breakpoints": true
     }
   ]
 }

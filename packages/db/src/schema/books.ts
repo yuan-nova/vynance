@@ -106,9 +106,14 @@ export const notifications = mysqlTable(
     kind: varchar("kind", { length: 32 }).notNull(),
     data: json("data").$type<Record<string, string>>().notNull(),
     readAt: timestamp("read_at"),
+    advisorShownAt: timestamp("advisor_shown_at"),
+    dedupeKey: varchar("dedupe_key", { length: 100 }),
     createdAt: timestamps.createdAt,
   },
-  (t) => [index("notifications_user_book_idx").on(t.userId, t.bookId, t.createdAt)],
+  (t) => [
+    index("notifications_user_book_idx").on(t.userId, t.bookId, t.createdAt),
+    uniqueIndex("notifications_dedupe_uq").on(t.bookId, t.userId, t.dedupeKey),
+  ],
 )
 
 /** Satu peringatan per kategori per bulan per ambang; UNIQUE mencegah dobel saat dua anggota mencatat bersamaan. */

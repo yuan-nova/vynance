@@ -1,0 +1,57 @@
+.agenda-date-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.agenda-date-nav .field {
+  flex: 1;
+  min-width: 0;
+}
+.agenda-date-nav input {
+  width: 100%;
+  min-width: 0;
+}
+.agenda-form {
+  display: grid;
+  gap: 16px;
+}
+.agenda-offset-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  align-items: start;
+}
+.agenda-item {
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+}
+.agenda-open {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.agenda-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.agenda-actions .btn {
+  min-height: 44px;
+  height: auto;
+}
+.agenda-completed .row-title {
+  text-decoration: line-through;
+}
+.agenda-note {
+  min-height: 96px;
+  resize: vertical;
+}

@@ -30,6 +30,12 @@ const envSchema = z
     LANGFUSE_CAPTURE_CONTENT: z.preprocess((v) => v === "1" || v === "true", z.boolean()),
     /** Sumber harga emas per gram (JSON berisi `price` dalam rupiah). Kosong = pakai cache/bawaan. */
     GOLD_PRICE_URL: optional,
+    VAPID_PUBLIC_KEY: optional,
+    VAPID_PRIVATE_KEY: optional,
+    VAPID_SUBJECT: z
+      .string()
+      .regex(/^(https:\/\/|mailto:)/)
+      .default("https://vynance.vylab.id"),
   })
   .refine((e) => e.NODE_ENV !== "production" || e.EMAIL_API_KEY, {
     message: "EMAIL_API_KEY wajib di produksi",
@@ -42,6 +48,10 @@ const envSchema = z
   .refine((e) => Boolean(e.GOOGLE_CLIENT_ID) === Boolean(e.GOOGLE_CLIENT_SECRET), {
     message: "GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET diisi bersama",
     path: ["GOOGLE_CLIENT_ID"],
+  })
+  .refine((e) => Boolean(e.VAPID_PUBLIC_KEY) === Boolean(e.VAPID_PRIVATE_KEY), {
+    message: "VAPID_PUBLIC_KEY dan VAPID_PRIVATE_KEY diisi bersama",
+    path: ["VAPID_PUBLIC_KEY"],
   })
 
 // Satu-satunya tempat membaca process.env (CODING-GUIDELINES §11).

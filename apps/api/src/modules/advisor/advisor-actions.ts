@@ -1,6 +1,7 @@
 import type { ServiceCtx } from "@vynance/shared"
 import * as s from "@vynance/shared"
 import { z } from "zod"
+import type { AgendaService } from "../agenda/agenda.service"
 import type { CategoriesService } from "../categories/categories.service"
 import type { EducationService } from "../education/education.service"
 import type { GoalsService } from "../goals/goals.service"
@@ -13,8 +14,11 @@ import type { SubscriptionsService } from "../subscriptions/subscriptions.servic
 import type { TransactionsService } from "../transactions/transactions.service"
 import type { WalletsService } from "../wallets/wallets.service"
 import type { ZakatService } from "../zakat/zakat.service"
+import type { AdvisorAnalysisService } from "./advisor-analysis.service"
 
 type Services = {
+  advisorAnalysisService?: AdvisorAnalysisService
+  agendaService: AgendaService
   walletsService: WalletsService
   categoriesService: CategoriesService
   transactionsService: TransactionsService
@@ -47,6 +51,14 @@ export function createAdvisorActions(d: Services) {
     actions.push({ name, title, schema, run: (ctx, args, key) => run(ctx, schema.parse(args), key) })
   }
   const id = z.object({ id: s.idSchema }).strict()
+  add("agenda.create", "Tambah agenda", s.createAgendaSchema, (ctx, v) => d.agendaService.create(ctx, v))
+  add("agenda.update", "Ubah agenda", z.object({ id: s.idSchema, input: s.updateAgendaSchema }).strict(), (ctx, v) =>
+    d.agendaService.update(ctx, v.id, v.input),
+  )
+  add("agenda.remove", "Hapus agenda", id, (ctx, v) => d.agendaService.remove(ctx, v.id))
+  add("read.agenda", "Cari agenda pada rentang tanggal", s.agendaQuerySchema, (ctx, v) =>
+    d.agendaService.list(ctx, v.from, v.to),
+  )
   add("wallets.create", "Tambah rekening", s.createWalletSchema, (ctx, v) => d.walletsService.create(ctx, v))
   add("wallets.update", "Ubah rekening", z.object({ id: s.idSchema, input: s.updateWalletSchema }).strict(), (ctx, v) =>
     d.walletsService.update(ctx, v.id, v.input),
@@ -185,6 +197,14 @@ export function createAdvisorActions(d: Services) {
     (ctx, v) => d.transactionsService.summary(ctx, v.from, v.to),
   )
   add("read.zakat", "Baca perhitungan zakat", z.object({}).strict(), (ctx) => d.zakatService.summary(ctx))
+  const analysis = d.advisorAnalysisService
+  if (analysis)
+    add(
+      "read.advice",
+      "Baca analisis anggaran, skenario dan proyeksi kas",
+      s.advisorAnalysisQuerySchema,
+      (ctx, input) => analysis.get(ctx, input),
+    )
   return {
     definitions: actions,
     async context(ctx: ServiceCtx, month: string) {
@@ -202,6 +222,7 @@ export function createAdvisorActions(d: Services) {
         education,
         transactions,
       ] = await Promise.all([
+        // Agenda dibaca melalui read.agenda untuk rentang tanggal yang diminta.
         d.walletsService.list(ctx),
         d.categoriesService.list(ctx, {}),
         d.incomesService.list(ctx),
@@ -215,6 +236,8 @@ export function createAdvisorActions(d: Services) {
         d.transactionsService.list(ctx, { ...range, limit: 50 }),
       ])
       return {
+        agenda: await d.agendaService.list(ctx, range.from, range.to),
+        agendaSettings: await d.agendaService.settings(ctx),
         wallets,
         categories,
         incomes,

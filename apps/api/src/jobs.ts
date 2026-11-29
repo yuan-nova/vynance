@@ -1,5 +1,7 @@
 import { logger } from "./lib/logger"
+import type { AgendaService } from "./modules/agenda/agenda.service"
 import type { MaintenanceService } from "./modules/maintenance/maintenance.service"
+import type { FinancialPushService } from "./modules/notifications/financial-push.service"
 import type { BillingService } from "./modules/subscriptions/billing.service"
 import type { ZakatService } from "./modules/zakat/zakat.service"
 
@@ -8,11 +10,16 @@ import type { ZakatService } from "./modules/zakat/zakat.service"
 type Job = { name: string; run: (now: Date) => Promise<number> }
 
 export function createJobs(s: {
+  financialPushService?: FinancialPushService
+  agendaService: AgendaService
   maintenanceService: MaintenanceService
   billingService: BillingService
   zakatService: ZakatService
 }): Job[] {
+  const financial = s.financialPushService
   return [
+    ...(financial ? [{ name: "financial-push", run: (now: Date) => financial.run(now) }] : []),
+    { name: "agenda-reminders", run: (now) => s.agendaService.remind(now) },
     // Tagihan otomatis diganti rencana transaksi + Realisasi (PB-05 langkah 2, PB-13); pengingat H-3 tetap.
     { name: "subscription-reminders", run: (now) => s.billingService.remindUpcoming(now) },
     { name: "purge-deleted-books", run: (now) => s.maintenanceService.purgeDeletedBooks(now) },

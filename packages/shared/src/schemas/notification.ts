@@ -34,11 +34,21 @@ export function notificationText(n: Pick<AppNotification, "kind" | "data">): { t
     const month = n.data.month ? formatMonth(n.data.month) : "bulan ini"
     const over = n.data.threshold === "10000"
     return {
-      title: over ? `Anggaran ${n.data.category} terlampaui` : `Anggaran ${n.data.category} hampir habis`,
+      title: over ? `Anggaran ${n.data.category} sudah terpakai` : `Anggaran ${n.data.category} hampir habis`,
       body: over
-        ? `Pengeluaran ${n.data.category} sudah melewati anggaran ${month}.`
+        ? `Pengeluaran ${n.data.category} sudah mencapai anggaran ${month}.`
         : `Pengeluaran ${n.data.category} sudah ${n.data.pct ?? "90"}% dari anggaran ${month}.`,
     }
   }
+  if (n.kind === "cashflow_risk" && n.data.resolved === "true")
+    return {
+      title: "Perkiraan kesiapan pembayaran diperbarui",
+      body: "Kondisi yang memicu peringatan ini sudah berubah. Periksa catatan terbaru bila ingin melihat keadaan saat ini.",
+    }
+  if (n.kind === "cashflow_risk")
+    return {
+      title: "Periksa kesiapan pembayaran",
+      body: `Rencana tagihan sekitar ${n.data.date ?? "beberapa hari ke depan"} melebihi kas tercatat sebelum pemasukan berikutnya. Periksa sumber dana dan status Realisasi tagihan.`,
+    }
   return { title: "Pemberitahuan", body: "Ada pembaruan di buku ini." }
 }

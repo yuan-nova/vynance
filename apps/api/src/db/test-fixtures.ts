@@ -4,6 +4,10 @@ import {
   advisorDialogues,
   advisorFiles,
   advisorTurns,
+  agendaDeliveries,
+  agendaDevices,
+  agendaPreferences,
+  agendas,
   assets,
   bookInvitations,
   bookMembers,
@@ -15,6 +19,7 @@ import {
   goalContributions,
   investmentTypes,
   monthlyPlans,
+  notificationDeliveries,
   notifications,
   planAllocations,
   planIncomes,
@@ -55,6 +60,11 @@ export async function createTestBook(userId: string, name = "Uji"): Promise<stri
 
 /** Hapus semua data buku yang dibuat pengguna uji, lalu penggunanya. Urutan mengikuti FK. */
 export async function cleanupUsers(userIds: string[]): Promise<void> {
+  await testDb.delete(notificationDeliveries).where(inArray(notificationDeliveries.userId, userIds))
+  await testDb.delete(agendaDeliveries).where(inArray(agendaDeliveries.userId, userIds))
+  await testDb.delete(agendaDevices).where(inArray(agendaDevices.userId, userIds))
+  await testDb.delete(agendaPreferences).where(inArray(agendaPreferences.userId, userIds))
+  await testDb.delete(agendas).where(inArray(agendas.userId, userIds))
   await testDb.delete(advisorDialogues).where(inArray(advisorDialogues.userId, userIds))
   const ids = (await testDb.select({ id: books.id }).from(books).where(inArray(books.createdBy, userIds))).map(
     (r) => r.id,
@@ -63,6 +73,10 @@ export async function cleanupUsers(userIds: string[]): Promise<void> {
   await testDb.delete(advisorActions).where(inArray(advisorActions.userId, userIds))
   await testDb.delete(advisorTurns).where(inArray(advisorTurns.userId, userIds))
   if (ids.length) {
+    await testDb.delete(notificationDeliveries).where(inArray(notificationDeliveries.bookId, ids))
+    await testDb.delete(agendaDeliveries).where(inArray(agendaDeliveries.bookId, ids))
+    await testDb.delete(agendaPreferences).where(inArray(agendaPreferences.bookId, ids))
+    await testDb.delete(agendas).where(inArray(agendas.bookId, ids))
     await testDb.delete(advisorFiles).where(inArray(advisorFiles.bookId, ids))
     await testDb.delete(advisorActions).where(inArray(advisorActions.bookId, ids))
     await testDb.delete(advisorTurns).where(inArray(advisorTurns.bookId, ids))

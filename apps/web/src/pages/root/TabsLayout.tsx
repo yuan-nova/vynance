@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { Link, Outlet, useRouterState } from "@tanstack/react-router"
-import { notificationText } from "@vynance/shared"
 import { useState } from "react"
 import { BottomNav } from "@/components/BottomNav"
 import { Button } from "@/components/Button"
@@ -9,10 +8,8 @@ import { PullIndicator } from "@/components/PullIndicator"
 import { Sheet } from "@/components/Sheet"
 import { OfflineBanner } from "@/components/States"
 import { useActiveBook } from "@/features/books"
-import { useNotifications } from "@/features/notifications"
 import { AddTransactionForm, ScanFlow, useOutboxCount, useOutboxSync } from "@/features/transactions"
 import { useBookRealtime } from "@/lib/hooks/useBookRealtime"
-import { useDeviceNotifications } from "@/lib/hooks/useDeviceNotifications"
 import { useKeyboardOpen } from "@/lib/hooks/useKeyboardOpen"
 import { usePullToRefresh } from "@/lib/hooks/usePullToRefresh"
 import { qk } from "@/lib/query-keys"
@@ -24,8 +21,6 @@ export function TabsLayout() {
   const path = useRouterState({ select: (state) => state.location.pathname })
   const keyboardOpen = useKeyboardOpen()
   const qc = useQueryClient()
-  const notes = useNotifications(book?.id ?? "")
-  useDeviceNotifications(notes.data?.items.map((n) => ({ ...n, ...notificationText(n) })))
   // Realtime antar anggota (NFR-03): perubahan dari perangkat lain meng-invalidate data buku.
   useBookRealtime(book?.id ?? null, (keys) => {
     if (!book) return

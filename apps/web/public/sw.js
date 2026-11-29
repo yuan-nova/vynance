@@ -3,10 +3,48 @@
 // - Aset build (/assets/*, ikon, font): cache dulu, perbarui di belakang.
 // - /api/* tidak pernah di-cache: data keuangan selalu dari server; tulis offline ditangani antrean di aplikasi.
 
-const VERSION = "v1"
+const VERSION = "v3"
 const SHELL = `vynance-shell-${VERSION}`
 const ASSETS = `vynance-assets-${VERSION}`
 const PRECACHE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"]
+const notificationTarget = (value) =>
+  typeof value === "string" &&
+  (/^\/notifikasi(?:\?buku=[0-9A-HJKMNP-TV-Z]{26})?$/.test(value) ||
+    /^\/\?buku=[0-9A-HJKMNP-TV-Z]{26}&agendaTanggal=\d{4}-\d{2}-\d{2}$/.test(value))
+    ? value
+    : "/"
+
+self.addEventListener("push", (event) => {
+  let payload
+  try {
+    payload = event.data?.json()
+  } catch {
+    payload = null
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload?.title ?? "Agenda Vynance", {
+      body: payload?.body ?? "Ada agenda yang perlu kamu lihat.",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      tag: payload?.tag ?? "agenda",
+      data: { url: notificationTarget(payload?.url) },
+    }),
+  )
+})
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  const target = notificationTarget(event.notification.data?.url)
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
+      const client = clients.find((c) => new URL(c.url).origin === self.location.origin)
+      if (client) {
+        await client.navigate(target)
+        return client.focus()
+      }
+      return self.clients.openWindow(target)
+    }),
+  )
+})
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

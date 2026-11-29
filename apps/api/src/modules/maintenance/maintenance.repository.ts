@@ -4,6 +4,9 @@ import {
   advisorDialogues,
   advisorFiles,
   advisorTurns,
+  agendaDeliveries,
+  agendaPreferences,
+  agendas,
   assets,
   bookInvitations,
   bookMembers,
@@ -17,6 +20,7 @@ import {
   incomeSources,
   investmentTypes,
   monthlyPlans,
+  notificationDeliveries,
   notifications,
   payslips,
   planAllocations,
@@ -35,6 +39,10 @@ import { and, asc, eq, isNotNull, lt, sql } from "drizzle-orm"
  * test `maintenance.repository.test.ts` gagal bila ada tabel ber-book_id yang belum tercantum.
  */
 export const BOOK_TABLES = [
+  notificationDeliveries,
+  agendaDeliveries,
+  agendaPreferences,
+  agendas,
   advisorDialogues,
   advisorFiles,
   advisorActions,

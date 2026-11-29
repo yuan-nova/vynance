@@ -3,8 +3,9 @@ import { addMonths, formatMonth, heroNeedsShort, monthOf } from "@vynance/shared
 import { IconButton } from "@/components/Button"
 import { Money } from "@/components/Money"
 import { EmptyState, ErrorState, Skeleton } from "@/components/States"
+import { AgendaCard } from "@/features/agenda"
 import { useMe, useUpdateMe } from "@/features/auth"
-import { BookPicker, useActiveBook } from "@/features/books"
+import { BookPicker, useActiveBook, useBooks } from "@/features/books"
 import { HomeCharts, TopBudgets, useDashboard, useDashboardCharts } from "@/features/dashboard"
 import { ImportDemoCard } from "@/features/demo"
 import { HealthScoreCard, useHealthScore } from "@/features/health-score"
@@ -18,10 +19,11 @@ const route = getRouteApi("/_tabs/")
 /** Beranda (design/03-dashboard.svg, FR-50/FR-53): kekayaan bersih, bulan dipilih, anggaran teratas, transaksi terakhir. */
 export function HomePage() {
   const navigate = useNavigate({ from: "/" })
-  const { bulan } = route.useSearch()
+  const { bulan, buku, agendaTanggal } = route.useSearch()
   const month = bulan ?? monthOf(new Date())
   const activeBook = useActiveBook()
   const bookId = activeBook?.id ?? ""
+  const agendaBook = useBooks().data?.find((b) => b.id === buku) ?? activeBook
   const me = useMe()
   const t = useT()
   const privacy = usePrivacyMode()
@@ -64,6 +66,14 @@ export function HomePage() {
       </header>
 
       {activeBook ? <ImportDemoCard bookId={activeBook.id} bookName={activeBook.name} /> : null}
+      {agendaBook ? (
+        <AgendaCard
+          key={`${agendaBook.id}-${agendaTanggal ?? "today"}`}
+          bookId={agendaBook.id}
+          initialDate={agendaTanggal}
+          bookName={agendaBook.id !== bookId ? agendaBook.name : undefined}
+        />
+      ) : null}
 
       {q.isPending ? <Skeleton rows={3} height={96} /> : null}
       {q.isError && !d ? (

@@ -4,12 +4,17 @@ import {
   advisorDialogues,
   advisorFiles,
   advisorTurns,
+  agendaDeliveries,
+  agendaDevices,
+  agendaPreferences,
+  agendas,
   bookMembers,
   books,
   categories,
   type Executor,
   goalContributions,
   monthlyPlans,
+  notificationDeliveries,
   planAllocations,
   planIncomes,
   savingsGoals,
@@ -40,6 +45,12 @@ export class AccountRepository {
       .where(eq(users.id, userId))
       .limit(1)
     return {
+      agenda: await this.db.select().from(agendas).where(eq(agendas.userId, userId)),
+      pushDeliveryHistory: await this.db
+        .select()
+        .from(notificationDeliveries)
+        .where(eq(notificationDeliveries.userId, userId)),
+      agendaSettings: await this.db.select().from(agendaPreferences).where(eq(agendaPreferences.userId, userId)),
       settings: { instructions: settings?.instructions ?? "", executionMode: settings?.executionMode ?? "confirm" },
       turns,
       dialogues,
@@ -197,6 +208,11 @@ export class AccountRepository {
 
   /** Hapus data pribadi: sesi, akun login, identitas. Baris users dipertahankan (anonim) demi FK created_by. */
   async anonymizeUser(userId: string, email: string): Promise<void> {
+    await this.db.delete(notificationDeliveries).where(eq(notificationDeliveries.userId, userId))
+    await this.db.delete(agendaDeliveries).where(eq(agendaDeliveries.userId, userId))
+    await this.db.delete(agendaDevices).where(eq(agendaDevices.userId, userId))
+    await this.db.delete(agendaPreferences).where(eq(agendaPreferences.userId, userId))
+    await this.db.delete(agendas).where(eq(agendas.userId, userId))
     // Kode OTP tertunda menyimpan email di identifier.
     const escaped = email.replace(/[\\%_]/g, (ch) => `\\${ch}`)
     await this.db.delete(verifications).where(like(verifications.identifier, `%${escaped}`))

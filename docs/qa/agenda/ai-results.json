@@ -1,0 +1,38 @@
+[
+  {
+    "question": "Tambahkan agenda servis motor tanggal 4 Desember 2026 jam 09:00. Pakai pengingat default.",
+    "answer": "Agenda **Servis motor** untuk **4 Desember 2026 pukul 09:00** sudah disiapkan, dengan pengingat default (60, 30, dan 5 menit sebelum waktu agenda). Silakan konfirmasi untuk menyimpannya.",
+    "expected": "agenda.create",
+    "proposed": [
+      {
+        "name": "agenda.create",
+        "status": "pending"
+      }
+    ],
+    "passed": true
+  },
+  {
+    "question": "Ubah agenda servis motor tadi menjadi jam 10:30 tanggal yang sama. Jangan ubah pengingatnya.",
+    "answer": "Agenda **Servis motor** diubah menjadi **4 Desember 2026 pukul 10:30**, dengan pengingat tetap 60, 30, dan 5 menit sebelum waktu agenda. Silakan konfirmasi untuk menyimpannya.",
+    "expected": "agenda.update",
+    "proposed": [
+      {
+        "name": "agenda.update",
+        "status": "pending"
+      }
+    ],
+    "passed": true
+  },
+  {
+    "question": "Tambahkan pengingat bayar utang ke Budi Rp500.000 tanggal 5 Desember 2026 jam 14:00. Ini hanya agenda utang, jangan catat transaksi. Ingatkan 60 dan 5 menit sebelum.",
+    "answer": "Agenda **Bayar utang ke Budi (Rp500.000)** untuk **5 Desember 2026 pukul 14:00** sudah disiapkan sebagai agenda utang, dengan pengingat 60 dan 5 menit sebelum. Tidak ada transaksi yang dicatat. Silakan konfirmasi untuk menyimpannya.",
+    "expected": "agenda.create",
+    "proposed": [
+      {
+        "name": "agenda.create",
+        "status": "pending"
+      }
+    ],
+    "passed": true
+  }
+]

@@ -7,6 +7,8 @@ import { errorHandler, notFoundHandler } from "./middleware/error-handler"
 import { publishChanges } from "./middleware/publish-changes"
 import { advisorRoutes } from "./modules/advisor/advisor.route"
 import type { AdvisorService } from "./modules/advisor/advisor.service"
+import { agendaRoutes } from "./modules/agenda/agenda.route"
+import type { AgendaService } from "./modules/agenda/agenda.service"
 import { authRoutes } from "./modules/auth/auth.route"
 import type { AuthService } from "./modules/auth/auth.service"
 import { bookRoutes, booksRoutes } from "./modules/books/books.route"
@@ -55,6 +57,7 @@ import { zakatRoutes } from "./modules/zakat/zakat.route"
 import type { ZakatService } from "./modules/zakat/zakat.service"
 
 type Deps = {
+  agendaService: AgendaService
   healthService: HealthService
   authService: AuthService
   meService: MeService
@@ -101,6 +104,7 @@ export const createApp = (deps: Deps) => {
       new Hono<AppEnv>()
         .use(authed, bookBound, publishChanges(deps.bookEvents))
         .route("/events", eventRoutes(deps.bookEvents))
+        .route("/agenda", agendaRoutes(deps.agendaService))
         .route("/", bookRoutes(deps.booksService))
         .route("/", memberRoutes(deps.membersService))
         .route("/", notificationRoutes(deps.notificationsService))

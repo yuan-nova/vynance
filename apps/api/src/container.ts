@@ -1,8 +1,10 @@
+import { createHash } from "node:crypto"
 import { env } from "./config/env"
 import { createAuth } from "./db/auth"
 import { makeBookRepos } from "./db/book-repos"
 import { db } from "./db/client"
 import { UnitOfWork } from "./db/unit-of-work"
+import { createAgendaPush } from "./lib/agenda-push"
 import { generateBookCode } from "./lib/book-code"
 import { bookEvents } from "./lib/book-events"
 import { newId } from "./lib/id"
@@ -13,7 +15,11 @@ import { ActivityRepository } from "./modules/activity/activity.repository"
 import { AdvisorRepository } from "./modules/advisor/advisor.repository"
 import { AdvisorService } from "./modules/advisor/advisor.service"
 import { createAdvisorActions } from "./modules/advisor/advisor-actions"
+import { AdvisorAnalysisRepository } from "./modules/advisor/advisor-analysis.repository"
+import { AdvisorAnalysisService } from "./modules/advisor/advisor-analysis.service"
 import { AdvisorChatService } from "./modules/advisor/advisor-chat.service"
+import { AgendaRepository } from "./modules/agenda/agenda.repository"
+import { AgendaService } from "./modules/agenda/agenda.service"
 import { AuthService } from "./modules/auth/auth.service"
 import { BooksRepository } from "./modules/books/books.repository"
 import { BooksService } from "./modules/books/books.service"
@@ -42,6 +48,8 @@ import { MeRepository } from "./modules/me/me.repository"
 import { MeService } from "./modules/me/me.service"
 import { MembersRepository } from "./modules/members/members.repository"
 import { MembersService } from "./modules/members/members.service"
+import { FinancialPushRepository } from "./modules/notifications/financial-push.repository"
+import { FinancialPushService } from "./modules/notifications/financial-push.service"
 import { NotificationsRepository } from "./modules/notifications/notifications.repository"
 import { NotificationsService } from "./modules/notifications/notifications.service"
 import { OnboardingService } from "./modules/onboarding/onboarding.service"
@@ -98,6 +106,18 @@ const txRepos = (exec: Parameters<typeof makeBookRepos>[0]) => ({
 let notificationsService: NotificationsService | null = null
 
 const services = {
+  agendaService: new AgendaService({
+    repo: new AgendaRepository(db),
+    newId: () => newId(),
+    now: () => new Date(),
+    publicKey: env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY ? env.VAPID_PUBLIC_KEY : null,
+    sendPush: createAgendaPush({
+      publicKey: env.VAPID_PUBLIC_KEY,
+      privateKey: env.VAPID_PRIVATE_KEY,
+      subject: env.VAPID_SUBJECT,
+    }),
+    hash: (v) => createHash("sha256").update(v).digest("hex"),
+  }),
   healthService: new HealthService(new HealthRepository(db)),
   authService: new AuthService(auth.api, auth.handler, Boolean(env.GOOGLE_CLIENT_ID)),
   meService: new MeService(new MeRepository(db), booksService),
@@ -291,6 +311,28 @@ const plannedService = new PlannedService({
   newId: () => newId(),
 })
 
+const advisorAnalysisService = new AdvisorAnalysisService({
+  repo: new AdvisorAnalysisRepository(db),
+  wallets: services.walletsService,
+  plans: services.plansService,
+  planned: plannedService,
+  categories: services.categoriesService,
+  now: () => new Date(),
+})
+
+const financialPushService = new FinancialPushService({
+  repo: new FinancialPushRepository(db),
+  notifications: new NotificationsRepository(db),
+  analysis: advisorAnalysisService,
+  send: createAgendaPush({
+    publicKey: env.VAPID_PUBLIC_KEY,
+    privateKey: env.VAPID_PRIVATE_KEY,
+    subject: env.VAPID_SUBJECT,
+  }),
+  newId: () => newId(),
+  now: () => new Date(),
+})
+
 const advisorLlm = createOpenRouterAsk({
   apiKey: env.LLM_API_KEY,
   baseUrl: env.LLM_BASE_URL,
@@ -310,6 +352,8 @@ export const container = {
   notificationsService,
   zakatService,
   plannedService,
+  advisorAnalysisService,
+  financialPushService,
   billingService: new BillingService({
     billing: new BillingRepository(db),
     newId: () => newId(),
@@ -328,9 +372,11 @@ export const container = {
     goals: services.goalsService,
     investments: services.investmentsService,
     llm: advisorLlm,
+    analysis: advisorAnalysisService,
     chat: new AdvisorChatService({
+      warning: (ctx) => financialPushService.chatWarning(ctx),
       repo: new AdvisorRepository(db),
-      actions: createAdvisorActions({ ...services, zakatService, plannedService }),
+      actions: createAdvisorActions({ ...services, zakatService, plannedService, advisorAnalysisService }),
       llm: advisorLlm,
       newId: () => newId(),
       now: () => new Date(),

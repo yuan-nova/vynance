@@ -68,6 +68,9 @@ services:
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
       LANGFUSE_ENVIRONMENT: ${LANGFUSE_ENVIRONMENT:-dev}
       LANGFUSE_CAPTURE_CONTENT: ${LANGFUSE_CAPTURE_CONTENT:-0}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-https://vynance.vylab.id}
     ports:
       - "12081:12081"
     depends_on:
@@ -88,7 +91,10 @@ services:
       APP_URL: ${APP_URL:-http://localhost:12080}
       EMAIL_API_KEY: ${EMAIL_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-Vynance <noreply@vynance.local>}
-      WORKER_INTERVAL_MS: ${WORKER_INTERVAL_MS:-3600000}
+      WORKER_INTERVAL_MS: ${WORKER_INTERVAL_MS:-30000}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-https://vynance.vylab.id}
     depends_on:
       db:
         condition: service_healthy
