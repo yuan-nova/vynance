@@ -5,7 +5,7 @@ import { bodyLimit } from "hono/body-limit"
 import { stream } from "hono/streaming"
 import { z } from "zod"
 import type { AppEnv } from "../../lib/app-env"
-import { ValidationError } from "../../lib/errors"
+import { AppError, ValidationError } from "../../lib/errors"
 import { LlmError } from "../../lib/llm"
 import { logger } from "../../lib/logger"
 import { ok } from "../../lib/respond"
@@ -78,7 +78,9 @@ export const advisorRoutes = (svc: AdvisorService) =>
         try {
           for await (const text of chunks) await output.write(text)
         } catch (e) {
-          await output.write(e instanceof LlmError ? e.message : "Jawaban gagal disiapkan. Coba lagi.")
+          await output.write(
+            e instanceof LlmError || e instanceof AppError ? e.message : "Jawaban gagal disiapkan. Coba lagi.",
+          )
         } finally {
           clearInterval(heartbeat)
         }

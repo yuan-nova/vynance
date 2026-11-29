@@ -1,0 +1,28 @@
+{
+  "phase": "before",
+  "live": true,
+  "tokenizer": "cl100k_base",
+  "time": "2026-11-29T10:03:41.257Z",
+  "results": [
+    {
+      "scenario": "short-history",
+      "rememberedInPrompt": false,
+      "answer": "Saya belum punya data target dana darurat yang tersimpan di sesi ini, jadi saya tidak bisa menyebut angkanya tanpa mengarang.\n\nSupaya bisa dibantu:\n- Sebutkan nominal target yang terakhir Anda tetapkan, atau\n- Buka bagian rencana/anggaran di aplikasi lalu kirimkan angkanya ke sini.\n\nDari situ saya bisa bantu menghitung kecukupan dana darurat (misalnya berapa bulan biaya hidup yang tercakup) atau menyusun rencana menabungnya.",
+      "correctAnswer": false,
+      "sentHistoryTokens": 516,
+      "summaryCalls": 0,
+      "storedSummary": false,
+      "originalTurnCount": 25
+    },
+    {
+      "scenario": "long-history",
+      "rememberedInPrompt": false,
+      "answer": "Saya belum punya data target dana darurat yang tersimpan di sesi ini, jadi saya tidak bisa menyebut angkanya tanpa mengarang.\n\nBeberapa cara cepat:\n\n- Sebutkan nominal targetnya di sini, nanti saya bantu catat sebagai rencana dana darurat.\n- Atau cek menu **Rencana** di aplikasi, biasanya target dana darurat tersimpan di sana.\n\nMau saya bantu susun targetnya sekarang? Cukup beri tahu nominal dan dalam berapa bulan ingin terkumpul.",
+      "correctAnswer": false,
+      "sentHistoryTokens": 22320,
+      "summaryCalls": 0,
+      "storedSummary": false,
+      "originalTurnCount": 25
+    }
+  ]
+}

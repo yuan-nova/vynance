@@ -1,0 +1,28 @@
+{
+  "phase": "before",
+  "live": false,
+  "tokenizer": "cl100k_base",
+  "time": "2026-11-29T10:00:44.455Z",
+  "results": [
+    {
+      "scenario": "short-history",
+      "rememberedInPrompt": false,
+      "answer": "Berapa target dana daruratmu?",
+      "correctAnswer": false,
+      "sentHistoryTokens": 516,
+      "summaryCalls": 0,
+      "storedSummary": false,
+      "originalTurnCount": 25
+    },
+    {
+      "scenario": "long-history",
+      "rememberedInPrompt": false,
+      "answer": "Berapa target dana daruratmu?",
+      "correctAnswer": false,
+      "sentHistoryTokens": 22320,
+      "summaryCalls": 0,
+      "storedSummary": false,
+      "originalTurnCount": 25
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import {
   activityLogs,
   advisorActions,
+  advisorDialogues,
   advisorFiles,
   advisorTurns,
   assets,
@@ -54,6 +55,7 @@ export async function createTestBook(userId: string, name = "Uji"): Promise<stri
 
 /** Hapus semua data buku yang dibuat pengguna uji, lalu penggunanya. Urutan mengikuti FK. */
 export async function cleanupUsers(userIds: string[]): Promise<void> {
+  await testDb.delete(advisorDialogues).where(inArray(advisorDialogues.userId, userIds))
   const ids = (await testDb.select({ id: books.id }).from(books).where(inArray(books.createdBy, userIds))).map(
     (r) => r.id,
   )

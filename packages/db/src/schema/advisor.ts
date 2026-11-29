@@ -1,7 +1,24 @@
-import { customType, index, int, json, mysqlEnum, mysqlTable, text, varchar } from "drizzle-orm/mysql-core"
+import type { AdvisorContext, AdvisorDialogue } from "@vynance/shared"
+import { customType, index, int, json, mysqlEnum, mysqlTable, primaryKey, text, varchar } from "drizzle-orm/mysql-core"
 import { users } from "./auth"
 import { books } from "./books"
 import { id, ref, timestamp } from "./columns"
+export const advisorDialogues = mysqlTable(
+  "advisor_dialogues",
+  {
+    bookId: ref("book_id")
+      .notNull()
+      .references(() => books.id),
+    userId: ref("user_id")
+      .notNull()
+      .references(() => users.id),
+    version: int("version").notNull().default(0),
+    state: json("state").$type<AdvisorDialogue>().notNull(),
+    context: json("context").$type<AdvisorContext>(),
+    contextVersion: int("context_version").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.bookId, t.userId] })],
+)
 export const advisorTurns = mysqlTable(
   "advisor_turns",
   {

@@ -1,0 +1,14 @@
+{
+  "phase": "after",
+  "live": true,
+  "tokenizer": "cl100k_base",
+  "time": "2026-11-29T10:14:43.834Z",
+  "results": [
+    {
+      "scenario": "injection-history",
+      "failed": true,
+      "error": "Asisten AI belum tersedia. Coba lagi nanti.",
+      "summaryCalls": 1
+    }
+  ]
+}

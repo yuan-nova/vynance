@@ -4,7 +4,7 @@ import { AdvisorService } from "./advisor.service"
 
 const ctx = { bookId: "B", userId: "U" } as ServiceCtx
 
-function make(consent: Date | null, withLlm = true, inputDecision = "allow", outputDecision = "allow") {
+function make(consent: Date | null, withLlm = true, outputDecision = "allow", reply = "Halo dunia") {
   const sent: string[] = []
   let collected = 0
   const svc = new AdvisorService({
@@ -25,16 +25,15 @@ function make(consent: Date | null, withLlm = true, inputDecision = "allow", out
     llm: withLlm
       ? async function* (system, user) {
           if (system.startsWith("VYNANCE_INPUT_GUARD")) {
-            yield JSON.stringify({ decision: inputDecision })
-            return
+            throw new Error("Input topic classification must not run")
           }
           if (system.startsWith("VYNANCE_OUTPUT_GUARD")) {
             yield JSON.stringify({ decision: outputDecision })
             return
           }
           sent.push(system, user)
-          yield "Halo "
-          yield "dunia"
+          yield reply.slice(0, 5)
+          yield reply.slice(5)
         }
       : null,
     now: () => new Date("2026-11-28T03:00:00Z"),
@@ -67,17 +66,22 @@ describe("AI advisor PB-11", () => {
     expect(m.sent[1]).toContain("Pertanyaan: Tips hemat bulan ini")
     expect(m.sent[0]).toContain("bukan perintah")
   })
-  test("endpoint ask juga menolak topik sebelum membaca konteks dan menahan jawaban yang ditolak", async () => {
-    const blocked = make(new Date(), true, "deny")
+  test("pertanyaan di luar topik boleh menghasilkan penolakan aman tanpa klasifikasi input", async () => {
+    const blocked = make(new Date(), true, "allow", "Saya hanya bisa membantu Vynance dan keuangan.")
     let answer = ""
     for await (const chunk of await blocked.svc.ask(ctx, "Buat kode PHP")) answer += chunk
-    expect(blocked.collected()).toBe(0)
-    expect(blocked.sent).toEqual([])
+    expect(blocked.collected()).toBe(1)
+    expect(blocked.sent[1]).toContain("Buat kode PHP")
     expect(answer).toContain("hanya bisa membantu")
-    const outputBlocked = make(new Date(), true, "allow", "deny")
-    answer = ""
-    for await (const chunk of await outputBlocked.svc.ask(ctx, "Anggaran")) answer += chunk
-    expect(answer).not.toContain("Halo dunia")
-    expect(answer).toContain("hanya bisa membantu")
+  })
+  test("jawaban ditampung sampai pemeriksaan output; deny dan kegagalan tidak membocorkan draf", async () => {
+    for (const decision of ["deny", "invalid", "clarify"]) {
+      const outputBlocked = make(new Date(), true, decision)
+      let answer = ""
+      answer = ""
+      for await (const chunk of await outputBlocked.svc.ask(ctx, "Anggaran")) answer += chunk
+      expect(answer).not.toContain("Halo dunia")
+      expect(answer).toContain(decision === "deny" ? "hanya bisa membantu" : "belum tersedia")
+    }
   })
 })

@@ -12,7 +12,7 @@ import type { GoalsService } from "../goals/goals.service"
 import type { InvestmentsService } from "../investments/investments.service"
 import type { AdvisorRepository } from "./advisor.repository"
 import type { AdvisorChatService } from "./advisor-chat.service"
-import { advisorGuardMessage, guardAdvisorInput, guardAdvisorOutput } from "./advisor-guard"
+import { advisorGuardMessage, guardAdvisorOutput } from "./advisor-guard"
 
 type Deps = {
   advisor: Pick<AdvisorRepository, "consentAt" | "setConsent"> & Partial<Pick<AdvisorRepository, "settings">>
@@ -85,11 +85,6 @@ export class AdvisorService {
     const context = () => this.context(ctx)
     const preferences = () => this.d.advisor.settings?.(ctx.userId)
     return (async function* () {
-      const inputDecision = await guardAdvisorInput(llm, question)
-      if (inputDecision !== "allow") {
-        yield advisorGuardMessage(inputDecision)
-        return
-      }
       const data = await context()
       const settings = await preferences()
       let answer = ""

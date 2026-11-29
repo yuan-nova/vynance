@@ -19,6 +19,20 @@ export const advisorChatRequestSchema = z
   .strict()
   .refine((v) => v.attachments.reduce((n, a) => n + a.text.length, 0) <= 100000, "Lampiran terlalu panjang")
 export type AdvisorAttachment = z.infer<typeof advisorAttachmentSchema>
+/** Server-owned continuation state. Never accepted from the chat request. */
+export const advisorDialogueSchema = z.object({
+  stage: z.enum(["idle", "collecting", "duplicate", "ready"]).default("idle"),
+  drafts: z
+    .array(z.object({ name: z.string(), args: z.record(z.string(), z.unknown()), explicitRequest: z.boolean() }))
+    .max(10)
+    .default([]),
+  actionIds: z.array(z.string()).max(10).default([]),
+  attachments: z.array(advisorAttachmentSchema).max(5).default([]),
+  lastAnswer: z.string().default(""),
+  duplicateAccepted: z.boolean().default(false),
+  selectedWalletId: z.string().nullable().default(null),
+})
+export type AdvisorDialogue = z.infer<typeof advisorDialogueSchema>
 export const advisorActionSchema = z.object({
   id: z.string(),
   name: z.string(),

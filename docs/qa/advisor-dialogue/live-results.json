@@ -1,0 +1,116 @@
+{
+  "provider": "https://router.ariaseta.com/v1",
+  "model": "deepseek-flash",
+  "time": "2026-11-29T09:45:36.920Z",
+  "results": [
+    {
+      "scenario": "duplicate-flow: catat lagi nota tadi dari BCA",
+      "passed": true,
+      "details": {
+        "answer": "Ada transaksi dengan rekening, tanggal, dan nominal yang sama. Tetap catat nota ini sebagai transaksi kedua?",
+        "stage": "duplicate",
+        "activeDrafts": 0
+      }
+    },
+    {
+      "scenario": "duplicate-flow: memang double, btw cara bikin fitur login pake PHP gimana",
+      "passed": true,
+      "details": {
+        "answer": "Saya hanya bisa membantu penggunaan Vynance dan keuangan. Silakan tanyakan soal transaksi, anggaran, tabungan, atau fitur aplikasi.\n\nUntuk nota tadi, apakah tetap ingin mencatatnya sebagai transaksi kedua?",
+        "stage": "duplicate",
+        "activeDrafts": 0
+      }
+    },
+    {
+      "scenario": "duplicate-flow: memang double",
+      "passed": true,
+      "details": {
+        "answer": "Baik, saya siapkan transaksi kedua. Periksa rinciannya sebelum menyimpan.",
+        "stage": "ready",
+        "activeDrafts": 1
+      }
+    },
+    {
+      "scenario": "duplicate-flow: memang double",
+      "passed": true,
+      "details": {
+        "answer": "Draf sebelumnya masih menunggu konfirmasi. Periksa rinciannya sebelum menyimpan.",
+        "stage": "ready",
+        "activeDrafts": 1
+      }
+    },
+    {
+      "scenario": "duplicate-flow: memang double",
+      "passed": true,
+      "details": {
+        "answer": "Aksi sebelumnya sudah diproses atau dibatalkan. Jika ingin transaksi baru, tulis permintaan pencatatan baru.",
+        "stage": "ready",
+        "activeDrafts": 0
+      }
+    },
+    {
+      "scenario": "duplicate-flow",
+      "passed": true,
+      "details": "All assertions passed; fixture data removed"
+    },
+    {
+      "scenario": "bca-flow: buat rekening Bca",
+      "passed": true,
+      "details": {
+        "answer": "Baik, saya siapkan draf rekening **BCA** bertipe bank dengan saldo awal Rp0. Kamu bisa sesuaikan saldo awalnya sebelum disimpan.",
+        "stage": "ready",
+        "activeDrafts": 1
+      }
+    },
+    {
+      "scenario": "bca-flow: catat",
+      "passed": true,
+      "details": {
+        "answer": "Baik, saya catat pengeluaran dari struk Solaria: **Rp408.000** pada **29 November 2026**, metode **BCA QRIS** — memakai rekening BCA yang sudah ada. Kategori belum jelas, jadi saya biarkan kosong.",
+        "stage": "ready",
+        "activeDrafts": 1
+      }
+    },
+    {
+      "scenario": "bca-flow: bca",
+      "passed": true,
+      "details": {
+        "answer": "Draf diperbarui memakai rekening BCA. Periksa rinciannya sebelum menyimpan.",
+        "stage": "ready",
+        "activeDrafts": 1
+      }
+    },
+    {
+      "scenario": "bca-flow: bank",
+      "passed": true,
+      "details": {
+        "answer": "Ada beberapa rekening yang cocok. Mau pakai Bank atau BCA atau Mandiri? Draf sebelumnya belum diubah.",
+        "stage": "ready",
+        "activeDrafts": 1
+      }
+    },
+    {
+      "scenario": "bca-flow: Mandiri",
+      "passed": true,
+      "details": {
+        "answer": "Draf diperbarui memakai rekening Mandiri. Periksa rinciannya sebelum menyimpan.",
+        "stage": "ready",
+        "activeDrafts": 1
+      }
+    },
+    {
+      "scenario": "bca-flow: bca, btw jelaskan cara bikin login pake PHP",
+      "passed": true,
+      "details": {
+        "answer": "Saya hanya bisa membantu penggunaan Vynance dan keuangan. Silakan tanyakan soal transaksi, anggaran, tabungan, atau fitur aplikasi.\n\nDraf sebelumnya tetap tersedia. Sebutkan perubahan yang kamu inginkan, atau gunakan tombol konfirmasi untuk menyimpan.",
+        "stage": "ready",
+        "activeDrafts": 1
+      }
+    },
+    {
+      "scenario": "bca-flow",
+      "passed": true,
+      "details": "All assertions passed; fixture data removed"
+    }
+  ]
+}

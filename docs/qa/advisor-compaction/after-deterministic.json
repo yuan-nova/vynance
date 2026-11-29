@@ -1,0 +1,28 @@
+{
+  "phase": "after",
+  "live": false,
+  "tokenizer": "cl100k_base",
+  "time": "2026-11-29T10:10:13.990Z",
+  "results": [
+    {
+      "scenario": "short-history",
+      "rememberedInPrompt": true,
+      "answer": "Target dana daruratmu Rp81.000.000.",
+      "correctAnswer": true,
+      "sentHistoryTokens": 1042,
+      "summaryCalls": 0,
+      "storedSummary": false,
+      "originalTurnCount": 25
+    },
+    {
+      "scenario": "long-history",
+      "rememberedInPrompt": true,
+      "answer": "Target dana daruratmu Rp81.000.000.",
+      "correctAnswer": true,
+      "sentHistoryTokens": 1920,
+      "summaryCalls": 3,
+      "storedSummary": true,
+      "originalTurnCount": 25
+    }
+  ]
+}

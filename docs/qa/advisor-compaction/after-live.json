@@ -1,0 +1,28 @@
+{
+  "phase": "after",
+  "live": true,
+  "tokenizer": "cl100k_base",
+  "time": "2026-11-29T10:11:05.537Z",
+  "results": [
+    {
+      "scenario": "short-history",
+      "rememberedInPrompt": true,
+      "answer": "Target dana darurat terakhir yang Anda tentukan adalah **Rp81.000.000**, menggantikan target sebelumnya Rp73.000.000.\n\nCatatan: ini tersimpan sebagai target rencana, bukan transaksi. Belum ada perubahan resmi ke rencana tersimpan, jadi kalau mau saya siapkan pembaruan targetnya, beri tahu saja.",
+      "correctAnswer": true,
+      "sentHistoryTokens": 1042,
+      "summaryCalls": 0,
+      "storedSummary": false,
+      "originalTurnCount": 25
+    },
+    {
+      "scenario": "long-history",
+      "rememberedInPrompt": true,
+      "answer": "Target dana darurat terakhir yang Anda tetapkan adalah **Rp81.000.000**.\n\nAngka sebelumnya, Rp73.000.000, sudah dikoreksi dan tidak berlaku lagi. Kalau mau, kita bisa lanjut membahas rincian nominal per kategori anggaran bulanannya.",
+      "correctAnswer": true,
+      "sentHistoryTokens": 2928,
+      "summaryCalls": 3,
+      "storedSummary": true,
+      "originalTurnCount": 25
+    }
+  ]
+}

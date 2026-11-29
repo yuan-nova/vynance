@@ -1,6 +1,7 @@
 import {
   accounts,
   advisorActions,
+  advisorDialogues,
   advisorFiles,
   advisorTurns,
   bookMembers,
@@ -32,6 +33,7 @@ export class AccountRepository {
       .orderBy(asc(advisorTurns.createdAt))
     const actions = await this.db.select().from(advisorActions).where(eq(advisorActions.userId, userId))
     const files = await this.db.select().from(advisorFiles).where(eq(advisorFiles.userId, userId))
+    const dialogues = await this.db.select().from(advisorDialogues).where(eq(advisorDialogues.userId, userId))
     const [settings] = await this.db
       .select({ instructions: users.aiInstructions, executionMode: users.aiExecutionMode })
       .from(users)
@@ -40,6 +42,7 @@ export class AccountRepository {
     return {
       settings: { instructions: settings?.instructions ?? "", executionMode: settings?.executionMode ?? "confirm" },
       turns,
+      dialogues,
       actions,
       files: files.map(({ data, ...metadata }) => ({ ...metadata, dataBase64: Buffer.from(data).toString("base64") })),
     }
@@ -197,6 +200,7 @@ export class AccountRepository {
     // Kode OTP tertunda menyimpan email di identifier.
     const escaped = email.replace(/[\\%_]/g, (ch) => `\\${ch}`)
     await this.db.delete(verifications).where(like(verifications.identifier, `%${escaped}`))
+    await this.db.delete(advisorDialogues).where(eq(advisorDialogues.userId, userId))
     await this.db.delete(advisorFiles).where(eq(advisorFiles.userId, userId))
     await this.db.delete(advisorActions).where(eq(advisorActions.userId, userId))
     await this.db.delete(advisorTurns).where(eq(advisorTurns.userId, userId))
