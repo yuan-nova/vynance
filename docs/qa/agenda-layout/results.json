@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "widths": [
+    320,
+    360,
+    390,
+    768
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "checks": [
+    "dashboard fixed height with 12 agendas",
+    "horizontal cards and dates",
+    "no dashboard create or inline actions",
+    "bottom sheet calendar/cancel",
+    "calendar shortcut and More menu",
+    "dedicated create/edit",
+    "bulk complete/cancel/delete/undo",
+    "status persistence",
+    "no horizontal page overflow"
+  ],
+  "errors": []
+}

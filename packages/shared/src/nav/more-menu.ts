@@ -21,6 +21,7 @@ export const MORE_MENU: MoreMenuGroup[] = [
     key: "planning",
     title: "Perencanaan",
     items: [
+      { key: "agenda", label: "Agenda", icon: "cal", path: "/agenda" },
       { key: "goals", label: "Target tabungan", icon: "target", path: "/lainnya/target" },
       { key: "zakat", label: "Zakat", icon: "moon", path: "/lainnya/zakat" },
       { key: "education", label: "Dana pendidikan", icon: "school", path: "/lainnya/pendidikan" },

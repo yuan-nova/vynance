@@ -53,20 +53,54 @@ export const updateAgendaSchema = z
     kind: z.enum(["activity", "bill", "debt", "receivable"]).optional(),
     offsets: agendaOffsetsSchema.optional(),
     completed: z.boolean().optional(),
+    cancelled: z.boolean().optional(),
   })
   .strict()
+  .refine((v) => !(v.completed && v.cancelled), {
+    path: ["cancelled"],
+    message: "Agenda tidak bisa selesai dan batal sekaligus.",
+  })
 export type CreateAgendaInput = z.infer<typeof createAgendaSchema>
 export type UpdateAgendaInput = z.infer<typeof updateAgendaSchema>
 export const agendaSchema = createAgendaSchema.extend({
   id: idSchema,
   offsets: agendaOffsetsSchema,
   completed: z.boolean(),
+  cancelled: z.boolean().default(false),
   timezone: agendaTimezoneSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
 })
 export type Agenda = z.infer<typeof agendaSchema>
+export function agendaStatus(agenda: Pick<Agenda, "completed" | "cancelled">): "active" | "completed" | "cancelled" {
+  return agenda.cancelled ? "cancelled" : agenda.completed ? "completed" : "active"
+}
+export function shiftAgendaDate(date: string, days: number): string {
+  const at = new Date(`${date}T12:00:00Z`)
+  at.setUTCDate(at.getUTCDate() + days)
+  return at.toISOString().slice(0, 10)
+}
+export function shiftAgendaMonth(date: string, direction: number): string {
+  const at = new Date(`${date}T12:00:00Z`)
+  const day = at.getUTCDate()
+  at.setUTCDate(1)
+  at.setUTCMonth(at.getUTCMonth() + direction)
+  const end = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 0)).getUTCDate()
+  at.setUTCDate(Math.min(day, end))
+  return at.toISOString().slice(0, 10)
+}
 export const agendaListSchema = z.object({ items: z.array(agendaSchema) })
+export const agendaBulkSchema = z
+  .object({
+    ids: z
+      .array(idSchema)
+      .min(1)
+      .max(100)
+      .transform((v) => [...new Set(v)]),
+    action: z.enum(["complete", "cancel", "delete", "restore", "reopen"]),
+  })
+  .strict()
+export type AgendaBulkInput = z.infer<typeof agendaBulkSchema>
 export const agendaQuerySchema = z
   .object({ from: dateOnlySchema, to: dateOnlySchema })
   .refine((v) => v.from <= v.to, { path: ["to"], message: "Tanggal akhir harus setelah tanggal awal" })

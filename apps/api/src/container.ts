@@ -107,6 +107,7 @@ let notificationsService: NotificationsService | null = null
 
 const services = {
   agendaService: new AgendaService({
+    uow: new UnitOfWork(db, (exec) => ({ agenda: new AgendaRepository(exec) })),
     repo: new AgendaRepository(db),
     newId: () => newId(),
     now: () => new Date(),

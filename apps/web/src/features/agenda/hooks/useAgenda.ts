@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { AgendaSettings, CreateAgendaInput, UpdateAgendaInput } from "@vynance/shared"
+import type { AgendaBulkInput, AgendaSettings, CreateAgendaInput, UpdateAgendaInput } from "@vynance/shared"
 import { qk } from "@/lib/query-keys"
 import * as svc from "../services/agenda.service"
 export function useAgenda(bookId: string, date: string) {
@@ -16,6 +16,13 @@ export function useAgendaSettings(bookId: string) {
     enabled: !!bookId,
   })
 }
+export function useAgendaRange(bookId: string, from: string, to: string) {
+  return useQuery({
+    queryKey: qk.agendaRange(bookId, from, to),
+    queryFn: () => svc.fetchAgendaRange(bookId, from, to),
+    enabled: !!bookId,
+  })
+}
 export function useAgendaMutations(bookId: string) {
   const qc = useQueryClient()
   const onSuccess = () => qc.invalidateQueries({ queryKey: qk.agendaRoot(bookId) })
@@ -28,6 +35,7 @@ export function useAgendaMutations(bookId: string) {
     remove: useMutation({ mutationFn: (id: string) => svc.removeAgenda(bookId, id), onSuccess }),
     restore: useMutation({ mutationFn: (id: string) => svc.restoreAgenda(bookId, id), onSuccess }),
     settings: useMutation({ mutationFn: (v: AgendaSettings) => svc.saveAgendaSettings(bookId, v), onSuccess }),
+    bulk: useMutation({ mutationFn: (v: AgendaBulkInput) => svc.bulkAgenda(bookId, v), onSuccess }),
   }
 }
 export function useAgendaPush(bookId: string) {

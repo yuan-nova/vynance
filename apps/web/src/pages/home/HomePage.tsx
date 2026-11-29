@@ -43,6 +43,7 @@ export function HomePage() {
         <div className="home-greet">
           <h1 className="h1-tab">{firstName ? `Halo, ${firstName}` : "Halo"}</h1>
           <span className="home-actions">
+            <IconButton icon="cal" label="Buka agenda" onClick={() => void navigate({ to: "/agenda" })} />
             <span className="bell-wrap">
               <IconButton
                 icon="bell"

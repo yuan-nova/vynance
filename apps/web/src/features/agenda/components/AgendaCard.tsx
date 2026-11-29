@@ -1,15 +1,15 @@
-import { type Agenda, agendaLocalDate, type CreateAgendaInput, DEFAULT_AGENDA_SETTINGS } from "@vynance/shared"
-import { useState } from "react"
-import { Button, IconButton } from "@/components/Button"
-import { Sheet } from "@/components/Sheet"
+import { Link } from "@tanstack/react-router"
+import { type Agenda, agendaLocalDate, agendaStatus, DEFAULT_AGENDA_SETTINGS, formatDate } from "@vynance/shared"
+import { useRef, useState } from "react"
+import { IconButton } from "@/components/Button"
+import { Icon } from "@/components/Icon"
 import { ErrorState, Skeleton } from "@/components/States"
-import { TextField } from "@/components/TextField"
-import { showSnackbar } from "@/lib/snackbar"
-import { downloadAgenda, useAgenda, useAgendaMutations, useAgendaSettings } from "../hooks/useAgenda"
-import { AgendaForm } from "./AgendaForm"
+import { useAgenda, useAgendaSettings } from "../hooks/useAgenda"
+import { AgendaDateStrip } from "./AgendaDateStrip"
+import { AgendaDetailsSheet } from "./AgendaDetailsSheet"
 import "./agenda.css"
 
-const labels = { activity: "Kegiatan", bill: "Tagihan", debt: "Utang", receivable: "Piutang" }
+const kindIcons = { activity: "cal", bill: "doc", debt: "out", receivable: "in" } as const
 export function AgendaCard({
   bookId,
   initialDate,
@@ -20,153 +20,79 @@ export function AgendaCard({
   bookName?: string
 }) {
   const settings = useAgendaSettings(bookId)
-  const timezone = settings.data?.timezone ?? DEFAULT_AGENDA_SETTINGS.timezone
-  const today = agendaLocalDate(new Date(), timezone)
+  const today = agendaLocalDate(new Date(), settings.data?.timezone ?? DEFAULT_AGENDA_SETTINGS.timezone)
   const [selected, setSelected] = useState<string | null>(initialDate ?? null)
   const date = selected ?? today
   const q = useAgenda(bookId, date)
-  const mutations = useAgendaMutations(bookId)
-  const [editing, setEditing] = useState<Agenda | "new" | null>(null)
-  const [error, setError] = useState("")
-  const move = (direction: number) => {
-    const next = new Date(`${date}T12:00:00Z`)
-    next.setUTCDate(next.getUTCDate() + direction)
-    setSelected(next.toISOString().slice(0, 10))
-  }
-  const save = (input: CreateAgendaInput) => {
-    const options = {
-      onSuccess: () => {
-        setEditing(null)
-        showSnackbar("Agenda disimpan")
-      },
-      onError: (e: Error) => setError(e.message),
-    }
-    if (editing && editing !== "new") mutations.update.mutate({ id: editing.id, input }, options)
-    else mutations.create.mutate(input, options)
-  }
-  const fail = (e: Error) => showSnackbar(e.message)
+  const items = q.data?.items.filter((a) => agendaStatus(a) === "active") ?? []
+  const [opened, setOpened] = useState<Agenda | null>(null)
+  const rail = useRef<HTMLDivElement>(null)
   return (
-    <section className="section" aria-labelledby="home-agenda">
-      <div className="section-head">
+    <section className="agenda-overview section" aria-labelledby="home-agenda">
+      <div className="agenda-overview-head">
         <h2 id="home-agenda" className="h2">
-          {date === today ? "Agenda hari ini" : "Agenda"}
+          {date === today ? "Agenda hari ini" : formatDate(date)}
         </h2>
-        <Button
-          variant="ghost"
-          disabled={!settings.data}
-          onClick={() => {
-            setError("")
-            setEditing("new")
-          }}
-        >
-          Tambah agenda
-        </Button>
+        <Link to="/agenda" search={{ tanggal: date, buku: bookId }} className="text-link">
+          Lihat semua
+        </Link>
       </div>
-      <div className="card">
-        {bookName ? <p className="row-sub">Agenda dari buku {bookName}</p> : null}
-        <div className="agenda-date-nav">
-          <IconButton icon="chev_l" label="Hari sebelumnya" onClick={() => move(-1)} />
-          <TextField
-            label="Tanggal agenda"
-            type="date"
-            value={date}
-            onChange={(e) => {
-              if (e.target.value) setSelected(e.target.value)
-            }}
-          />
-          <IconButton icon="chev_r" label="Hari berikutnya" onClick={() => move(1)} />
-        </div>
-        {date !== today ? (
-          <Button variant="ghost" onClick={() => setSelected(null)}>
-            Kembali ke hari ini
-          </Button>
-        ) : null}
-        {q.isPending ? <Skeleton rows={2} /> : null}
-        {q.isError ? (
-          <ErrorState message="Agenda gagal dimuat." onRetry={() => void q.refetch()} retrying={q.isFetching} />
-        ) : null}
-        {settings.isError ? (
-          <ErrorState
-            message="Pengaturan agenda gagal dimuat."
-            onRetry={() => void settings.refetch()}
-            retrying={settings.isFetching}
-          />
-        ) : null}
-        {q.data && !q.data.items.length ? (
-          <p className="row-sub">Belum ada agenda pada tanggal ini. Tambahkan kegiatan atau pengingat keuangan.</p>
-        ) : null}
-        {q.data?.items.map((a) => (
-          <article key={a.id} className={`agenda-item${a.completed ? " agenda-completed" : ""}`}>
-            <button
-              type="button"
-              className="agenda-open"
-              onClick={() => {
-                setError("")
-                setEditing(a)
-              }}
-            >
-              <span className="row-sub">
-                {a.time ?? "Sepanjang hari"} · {labels[a.kind]}
-                {a.completed ? " · Selesai" : ""}
+      {bookName ? <p className="row-sub">Buku {bookName}</p> : null}
+      <AgendaDateStrip value={date} today={today} onChange={setSelected} />
+      {q.isPending ? <Skeleton rows={1} height={104} /> : null}
+      {q.isError ? (
+        <ErrorState message="Agenda gagal dimuat." onRetry={() => void q.refetch()} retrying={q.isFetching} />
+      ) : null}
+      {q.data && !items.length ? (
+        <p className="agenda-overview-empty">Tidak ada agenda terjadwal pada tanggal ini.</p>
+      ) : null}
+      {items.length ? (
+        <>
+          <section
+            className="agenda-card-rail"
+            ref={rail}
+            data-horizontal-scroll
+            aria-label="Agenda pada tanggal yang dipilih"
+          >
+            {items.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                className={`agenda-mini agenda-kind-${a.kind}`}
+                onClick={() => setOpened(a)}
+                aria-label={`Lihat agenda ${a.title}`}
+              >
+                <span className="agenda-mini-top">
+                  <span className="agenda-mini-icon">
+                    <Icon name={kindIcons[a.kind]} size={18} />
+                  </span>
+                  <Icon name="more" size={17} />
+                </span>
+                <span className="agenda-mini-time">{a.time ?? "Sepanjang hari"}</span>
+                <span className="agenda-mini-title">{a.title}</span>
+              </button>
+            ))}
+          </section>
+          {items.length > 1 ? (
+            <div className="agenda-rail-foot">
+              <span className="row-sub">{items.length} agenda</span>
+              <span className="agenda-rail-controls">
+                <IconButton
+                  icon="chev_l"
+                  label="Geser agenda ke kiri"
+                  onClick={() => rail.current?.scrollBy({ left: -220, behavior: "smooth" })}
+                />
+                <IconButton
+                  icon="chev_r"
+                  label="Geser agenda ke kanan"
+                  onClick={() => rail.current?.scrollBy({ left: 220, behavior: "smooth" })}
+                />
               </span>
-              <span className="row-title">{a.title}</span>
-              {a.note ? <span className="row-sub">{a.note}</span> : null}
-            </button>
-            <div className="agenda-actions">
-              <Button variant="ghost" onClick={() => downloadAgenda(a)}>
-                Tambahkan ke kalender
-              </Button>
-              <Button
-                variant="ghost"
-                loading={mutations.update.isPending}
-                onClick={() =>
-                  mutations.update.mutate({ id: a.id, input: { completed: !a.completed } }, { onError: fail })
-                }
-              >
-                {a.completed ? "Buka lagi" : "Selesai"}
-              </Button>
             </div>
-          </article>
-        ))}
-      </div>
-      <Sheet
-        open={!!editing}
-        title={editing === "new" ? "Tambah agenda" : "Ubah agenda"}
-        onClose={() => setEditing(null)}
-      >
-        {editing && settings.data ? (
-          <>
-            <AgendaForm
-              key={editing === "new" ? `new-${date}` : editing.id}
-              agenda={editing === "new" ? undefined : editing}
-              date={date}
-              settings={settings.data}
-              pending={mutations.create.isPending || mutations.update.isPending}
-              error={error}
-              onSave={save}
-            />
-            {editing !== "new" ? (
-              <Button
-                variant="ghost"
-                full
-                loading={mutations.remove.isPending}
-                onClick={() =>
-                  mutations.remove.mutate(editing.id, {
-                    onSuccess: () => {
-                      setEditing(null)
-                      const id = editing.id
-                      showSnackbar("Agenda dihapus", { undo: () => mutations.restore.mutate(id, { onError: fail }) })
-                    },
-                    onError: fail,
-                  })
-                }
-              >
-                Hapus agenda
-              </Button>
-            ) : null}
-          </>
-        ) : null}
-      </Sheet>
+          ) : null}
+        </>
+      ) : null}
+      <AgendaDetailsSheet bookId={bookId} agenda={opened} onClose={() => setOpened(null)} />
     </section>
   )
 }

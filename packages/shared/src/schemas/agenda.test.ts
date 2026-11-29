@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import {
   type Agenda,
+  agendaBulkSchema,
   agendaCalendar,
   agendaInstant,
   agendaLocalDate,
@@ -10,11 +11,18 @@ import {
   createAgendaSchema,
   DEFAULT_AGENDA_SETTINGS,
   pushSubscriptionSchema,
+  shiftAgendaDate,
+  shiftAgendaMonth,
   updateAgendaSchema,
 } from "./agenda"
 
 test("agenda validates dates, times, defaults, offsets and timezone", () => {
   expect(updateAgendaSchema.parse({ note: "Ubah" })).toEqual({ note: "Ubah" })
+  expect(updateAgendaSchema.safeParse({ completed: true, cancelled: true }).success).toBe(false)
+  expect(agendaBulkSchema.safeParse({ ids: [], action: "complete" }).success).toBe(false)
+  expect(
+    agendaBulkSchema.safeParse({ ids: Array(101).fill("01KTESTAGENDAAAAAAAAAAAAAAA"), action: "delete" }).success,
+  ).toBe(false)
   expect(createAgendaSchema.safeParse({ title: " ", date: "2026-11-30" }).success).toBe(false)
   expect(createAgendaSchema.safeParse({ title: "Bayar", date: "2026-02-30" }).success).toBe(false)
   expect(createAgendaSchema.safeParse({ title: "Bayar", date: "2026-11-30", time: "24:00" }).success).toBe(false)
@@ -30,6 +38,12 @@ test("agenda validates dates, times, defaults, offsets and timezone", () => {
     expect(agendaOffsetsSchema.safeParse(offsets).success).toBe(false)
   expect(agendaSettingsSchema.safeParse({ ...DEFAULT_AGENDA_SETTINGS, timezone: "invalid" }).success).toBe(false)
   expect(agendaQuerySchema.safeParse({ from: "2026-12-02", to: "2026-12-01" }).success).toBe(false)
+})
+test("agenda navigation crosses months and clamps shorter months", () => {
+  expect(shiftAgendaDate("2026-12-31", 1)).toBe("2027-01-01")
+  expect(shiftAgendaDate("2026-12-01", -1)).toBe("2026-11-30")
+  expect(shiftAgendaMonth("2026-01-31", 1)).toBe("2026-02-28")
+  expect(shiftAgendaMonth("2028-01-31", 1)).toBe("2028-02-29")
 })
 test("agenda local date and instant cross UTC day and daylight saving", () => {
   expect(agendaInstant("2026-12-01", "00:15", "Asia/Jakarta").toISOString()).toBe("2026-11-30T17:15:00.000Z")
@@ -48,6 +62,7 @@ test("calendar escapes injection, folds Unicode, and carries each reminder", () 
     timezone: "Asia/Jakarta",
     offsets: [60, 30, 5],
     completed: false,
+    cancelled: false,
     createdAt: "2026-11-30T00:00:00Z",
     updatedAt: "2026-11-30T00:00:00Z",
   }

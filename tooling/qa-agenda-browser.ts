@@ -4,7 +4,7 @@ import { rm } from "node:fs/promises"
 const output = "tooling/.qa-agenda.mjs"
 try {
   const bundle = await Bun.build({
-    entrypoints: ["tooling/qa-agenda.ts"],
+    entrypoints: [process.argv[2] ?? "tooling/qa-agenda-layout.ts"],
     target: "node",
     format: "esm",
     external: ["@playwright/test", "mysql2", "drizzle-orm"],

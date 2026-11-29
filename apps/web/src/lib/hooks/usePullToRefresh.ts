@@ -21,6 +21,9 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>): PullState {
 
     const onStart = (e: TouchEvent) => {
       if (busy || window.scrollY > 0 || e.touches.length !== 1) return
+      // Horizontal date/card rails own their gestures; a slight diagonal swipe
+      // must not pull the whole dashboard down or trigger a refresh.
+      if (e.target instanceof Element && e.target.closest("[data-horizontal-scroll]")) return
       startY = e.touches[0]?.clientY ?? null
     }
     const onMove = (e: TouchEvent) => {

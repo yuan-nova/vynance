@@ -15,6 +15,7 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as MasukRouteImport } from './routes/masuk'
 import { Route as MulaiRouteImport } from './routes/mulai'
 import { Route as TabsIndexRouteImport } from './routes/_tabs/index'
+import { Route as TabsAgendaRouteImport } from './routes/_tabs/agenda'
 import { Route as TabsAnggaranRouteImport } from './routes/_tabs/anggaran'
 import { Route as TabsNotifikasiRouteImport } from './routes/_tabs/notifikasi'
 import { Route as TabsSkorKesehatanRouteImport } from './routes/_tabs/skor-kesehatan'
@@ -65,6 +66,11 @@ const MulaiRoute = MulaiRouteImport.update({
 const TabsIndexRoute = TabsIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => TabsRoute,
+} as any)
+const TabsAgendaRoute = TabsAgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
   getParentRoute: () => TabsRoute,
 } as any)
 const TabsAnggaranRoute = TabsAnggaranRouteImport.update({
@@ -185,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/demo': typeof DemoRoute
   '/masuk': typeof MasukRoute
   '/mulai': typeof MulaiRoute
+  '/agenda': typeof TabsAgendaRoute
   '/anggaran': typeof TabsAnggaranRoute
   '/notifikasi': typeof TabsNotifikasiRoute
   '/skor-kesehatan': typeof TabsSkorKesehatanRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/masuk': typeof MasukRoute
   '/mulai': typeof MulaiRoute
+  '/agenda': typeof TabsAgendaRoute
   '/anggaran': typeof TabsAnggaranRoute
   '/notifikasi': typeof TabsNotifikasiRoute
   '/skor-kesehatan': typeof TabsSkorKesehatanRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/demo': typeof DemoRoute
   '/masuk': typeof MasukRoute
   '/mulai': typeof MulaiRoute
+  '/_tabs/agenda': typeof TabsAgendaRoute
   '/_tabs/anggaran': typeof TabsAnggaranRoute
   '/_tabs/notifikasi': typeof TabsNotifikasiRoute
   '/_tabs/skor-kesehatan': typeof TabsSkorKesehatanRoute
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/masuk'
     | '/mulai'
+    | '/agenda'
     | '/anggaran'
     | '/notifikasi'
     | '/skor-kesehatan'
@@ -304,6 +314,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/masuk'
     | '/mulai'
+    | '/agenda'
     | '/anggaran'
     | '/notifikasi'
     | '/skor-kesehatan'
@@ -334,6 +345,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/masuk'
     | '/mulai'
+    | '/_tabs/agenda'
     | '/_tabs/anggaran'
     | '/_tabs/notifikasi'
     | '/_tabs/skor-kesehatan'
@@ -410,6 +422,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof TabsIndexRouteImport
+      parentRoute: typeof TabsRoute
+    }
+    '/_tabs/agenda': {
+      id: '/_tabs/agenda'
+      path: '/agenda'
+      fullPath: '/agenda'
+      preLoaderRoute: typeof TabsAgendaRouteImport
       parentRoute: typeof TabsRoute
     }
     '/_tabs/anggaran': {
@@ -570,6 +589,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface TabsRouteChildren {
+  TabsAgendaRoute: typeof TabsAgendaRoute
   TabsAnggaranRoute: typeof TabsAnggaranRoute
   TabsNotifikasiRoute: typeof TabsNotifikasiRoute
   TabsSkorKesehatanRoute: typeof TabsSkorKesehatanRoute
@@ -595,6 +615,7 @@ interface TabsRouteChildren {
 }
 
 const TabsRouteChildren: TabsRouteChildren = {
+  TabsAgendaRoute: TabsAgendaRoute,
   TabsAnggaranRoute: TabsAnggaranRoute,
   TabsNotifikasiRoute: TabsNotifikasiRoute,
   TabsSkorKesehatanRoute: TabsSkorKesehatanRoute,

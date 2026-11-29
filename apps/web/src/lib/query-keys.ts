@@ -2,6 +2,7 @@
 export const qk = {
   agendaRoot: (bookId: string) => ["book", bookId, "agenda"] as const,
   agenda: (bookId: string, date: string) => ["book", bookId, "agenda", "day", date] as const,
+  agendaRange: (bookId: string, from: string, to: string) => ["book", bookId, "agenda", "range", from, to] as const,
   agendaSettings: (bookId: string) => ["book", bookId, "agenda", "settings"] as const,
   agendaPush: (bookId: string) => ["book", bookId, "agenda", "push"] as const,
   advisorSettings: () => ["advisor-settings"] as const,

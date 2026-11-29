@@ -1,5 +1,6 @@
 import {
   type Agenda,
+  type AgendaBulkInput,
   type AgendaSettings,
   agendaCalendar,
   agendaListSchema,
@@ -18,9 +19,17 @@ function pushPayload(subscription: PushSubscription) {
   return pushSubscriptionSchema.parse({ endpoint, keys })
 }
 export async function fetchAgenda(bookId: string, date: string) {
-  const r = await b.$get({ param: { bookId }, query: { from: date, to: date } })
+  return fetchAgendaRange(bookId, date, date)
+}
+export async function fetchAgendaRange(bookId: string, from: string, to: string) {
+  const r = await b.$get({ param: { bookId }, query: { from, to } })
   await ensureOk(r)
   return agendaListSchema.parse((await r.json()).data)
+}
+export async function bulkAgenda(bookId: string, input: AgendaBulkInput) {
+  const r = await b.bulk.$post({ param: { bookId }, json: input })
+  await ensureOk(r)
+  return (await r.json()).data
 }
 export async function fetchAgendaSettings(bookId: string) {
   const r = await b.settings.$get({ param: { bookId } })

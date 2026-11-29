@@ -1,8 +1,10 @@
 import {
   type Agenda,
+  type AgendaBulkInput,
   type AgendaPushPayload,
   type AgendaPushSubscription,
   type AgendaSettings,
+  agendaBulkSchema,
   agendaInstant,
   agendaLocalDate,
   agendaSettingsSchema,
@@ -15,12 +17,14 @@ import {
   type UpdateAgendaInput,
   updateAgendaSchema,
 } from "@vynance/shared"
+import type { UnitOfWork } from "../../db/unit-of-work"
 import { NotFound, ValidationError } from "../../lib/errors"
 import { logger } from "../../lib/logger"
 import type { AgendaRepository } from "./agenda.repository"
 
 type Deps = {
   repo: AgendaRepository
+  uow: Pick<UnitOfWork<{ agenda: AgendaRepository }>, "withTransaction">
   newId: () => string
   now: () => Date
   publicKey: string | null
@@ -53,6 +57,7 @@ export class AgendaService {
       offsets: parsed.offsets ?? settings.offsets,
       timezone: settings.timezone,
       completed: false,
+      cancelled: false,
       createdAt: now,
       updatedAt: now,
     }
@@ -65,13 +70,28 @@ export class AgendaService {
   async update(ctx: ServiceCtx, id: string, input: UpdateAgendaInput): Promise<Agenda> {
     const old = await this.d.repo.find(ctx, id)
     if (!old) throw new NotFound()
-    const updated = { ...old, ...updateAgendaSchema.parse(input), updatedAt: this.d.now().toISOString() }
+    const patch = updateAgendaSchema.parse(input)
+    const updated = {
+      ...old,
+      ...patch,
+      ...(patch.cancelled ? { completed: false } : patch.completed ? { cancelled: false } : {}),
+      updatedAt: this.d.now().toISOString(),
+    }
     await this.d.repo.replace(ctx, updated)
     return updated
   }
   async remove(ctx: ServiceCtx, id: string): Promise<void> {
     if (!(await this.d.repo.find(ctx, id))) throw new NotFound()
     await this.d.repo.remove(ctx, id, this.d.now())
+  }
+  async bulk(ctx: ServiceCtx, input: AgendaBulkInput) {
+    const parsed = agendaBulkSchema.parse(input)
+    return this.d.uow.withTransaction(async ({ agenda }) => {
+      const items = await agenda.findMany(ctx, parsed.ids, parsed.action === "restore")
+      if (items.length !== parsed.ids.length) throw new NotFound()
+      await agenda.bulk(ctx, parsed, this.d.now())
+      return { affected: items.length }
+    })
   }
   pushConfig() {
     return { publicKey: this.d.publicKey }

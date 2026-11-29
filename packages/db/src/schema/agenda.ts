@@ -22,6 +22,7 @@ export const agendas = mysqlTable(
     offsets: json("offsets").$type<number[]>().notNull(),
     timezone: varchar("timezone", { length: 80 }).notNull(),
     completed: boolean("completed").notNull().default(false),
+    cancelled: boolean("cancelled").notNull().default(false),
     ...timestamps,
   },
   (t) => [index("agendas_owner_date_idx").on(t.bookId, t.userId, t.date)],

@@ -12,6 +12,7 @@ import {
   testBooksService,
   testDb,
 } from "../../db/test-fixtures"
+import { UnitOfWork } from "../../db/unit-of-work"
 import { newId } from "../../lib/id"
 import { testApp } from "../../testing/test-app"
 import { createAdvisorActions } from "../advisor/advisor-actions"
@@ -27,6 +28,7 @@ let now = new Date("2026-12-01T00:00:00Z"),
 const sent: AgendaPushPayload[] = []
 const repo = new AgendaRepository(testDb)
 const svc = new AgendaService({
+  uow: new UnitOfWork(testDb, (exec) => ({ agenda: new AgendaRepository(exec) })),
   repo,
   newId,
   now: () => now,
@@ -167,5 +169,34 @@ describe("Agenda persistence, ownership and reminders", () => {
     expect(sent[start]?.body).toBe("Buka Vynance untuk melihat agenda kamu.")
     expect(sent[start]?.url).toBe(`/?buku=${ctx.bookId}&agendaTanggal=2026-12-04`)
     await testDb.update(users).set({ privacyMode: false }).where(eq(users.id, U))
+  })
+  test("cancel stops reminders, statuses are exclusive, and bulk is atomic and owner scoped", async () => {
+    now = new Date("2026-12-10T00:00:00Z")
+    const a = await svc.create(ctx, { ...input, date: "2026-12-10" })
+    const b = await svc.create(ctx, { ...input, date: "2026-12-10", title: "Kedua" })
+    const foreign = await svc.create(
+      { bookId: ctx.bookId, userId: V },
+      { ...input, date: "2026-12-10", title: "Milik anggota lain" },
+    )
+    const invalid = await app(U).request(
+      url("/bulk"),
+      jsonRequest("POST", { ids: [a.id, foreign.id], action: "complete" }),
+    )
+    expect(invalid.status).toBe(404)
+    expect((await repo.find(ctx, a.id))?.completed).toBe(false)
+    expect((await app(U).request(url("/bulk"), jsonRequest("POST", { ids: [], action: "delete" }))).status).toBe(422)
+    await svc.bulk(ctx, { ids: [a.id, b.id], action: "cancel" })
+    expect((await repo.find(ctx, a.id))?.cancelled).toBe(true)
+    expect((await repo.reminderSources("2026-12-10", "2026-12-10")).filter((s) => s.userId === U)).toHaveLength(0)
+    const complete = await svc.update(ctx, a.id, { completed: true })
+    expect(complete.cancelled).toBe(false)
+    const cancel = await svc.update(ctx, a.id, { cancelled: true })
+    expect(cancel.completed).toBe(false)
+    await svc.bulk(ctx, { ids: [a.id, b.id], action: "complete" })
+    expect((await repo.find(ctx, b.id))?.cancelled).toBe(false)
+    await svc.bulk(ctx, { ids: [a.id, b.id], action: "delete" })
+    expect(await repo.find(ctx, a.id)).toBeNull()
+    await svc.bulk(ctx, { ids: [a.id, b.id], action: "restore" })
+    expect((await repo.find(ctx, a.id))?.completed).toBe(true)
   })
 })

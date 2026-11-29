@@ -1,0 +1,1 @@
+ALTER TABLE `agendas` ADD `cancelled` boolean DEFAULT false NOT NULL;

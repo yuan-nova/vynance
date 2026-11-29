@@ -10,17 +10,46 @@ import {
 } from "@vynance/db"
 import {
   type Agenda,
+  type AgendaBulkInput,
   type AgendaPushSubscription,
   type AgendaSettings,
   agendaSchema,
   type ServiceCtx,
 } from "@vynance/shared"
-import { and, asc, eq, gte, isNull, lt, lte } from "drizzle-orm"
+import { and, asc, eq, gte, inArray, isNull, lt, lte } from "drizzle-orm"
 
 export class AgendaRepository {
   constructor(private readonly db: Executor) {}
-  private owner(ctx: ServiceCtx) {
-    return and(eq(agendas.bookId, ctx.bookId), eq(agendas.userId, ctx.userId), isNull(agendas.deletedAt))
+  private owner(ctx: ServiceCtx, includeDeleted = false) {
+    return and(
+      eq(agendas.bookId, ctx.bookId),
+      eq(agendas.userId, ctx.userId),
+      includeDeleted ? undefined : isNull(agendas.deletedAt),
+    )
+  }
+  async findMany(ctx: ServiceCtx, ids: string[], includeDeleted = false): Promise<Agenda[]> {
+    return (
+      await this.db
+        .select()
+        .from(agendas)
+        .where(and(this.owner(ctx, includeDeleted), inArray(agendas.id, ids)))
+    ).map((row) => this.map(row))
+  }
+  async bulk(ctx: ServiceCtx, input: AgendaBulkInput, now: Date): Promise<void> {
+    const values =
+      input.action === "delete"
+        ? { deletedAt: now }
+        : input.action === "restore"
+          ? { deletedAt: null }
+          : input.action === "complete"
+            ? { completed: true, cancelled: false }
+            : input.action === "cancel"
+              ? { completed: false, cancelled: true }
+              : { completed: false, cancelled: false }
+    await this.db
+      .update(agendas)
+      .set({ ...values, updatedAt: now })
+      .where(and(this.owner(ctx, input.action === "restore"), inArray(agendas.id, input.ids)))
   }
   private map(row: typeof agendas.$inferSelect): Agenda {
     const { bookId: _bookId, userId: _userId, deletedAt: _deletedAt, ...data } = row
@@ -149,7 +178,13 @@ export class AgendaRepository {
         ),
       )
       .where(
-        and(isNull(agendas.deletedAt), eq(agendas.completed, false), gte(agendas.date, from), lte(agendas.date, to)),
+        and(
+          isNull(agendas.deletedAt),
+          eq(agendas.completed, false),
+          eq(agendas.cancelled, false),
+          gte(agendas.date, from),
+          lte(agendas.date, to),
+        ),
       )
     return rows.map(({ agenda }) => ({ agenda: this.map(agenda), bookId: agenda.bookId, userId: agenda.userId }))
   }

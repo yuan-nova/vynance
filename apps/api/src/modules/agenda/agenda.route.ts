@@ -1,5 +1,6 @@
 import { zValidator } from "@hono/zod-validator"
 import {
+  agendaBulkSchema,
   agendaQuerySchema,
   agendaSettingsSchema,
   createAgendaSchema,
@@ -21,6 +22,9 @@ export const agendaRoutes = (svc: AgendaService) =>
       created(c, await svc.create(c.var.ctx, c.req.valid("json"))),
     )
     .get("/settings", async (c) => ok(c, await svc.settings(c.var.ctx)))
+    .post("/bulk", zValidator("json", agendaBulkSchema, validationHook), async (c) =>
+      ok(c, await svc.bulk(c.var.ctx, c.req.valid("json"))),
+    )
     .put("/settings", zValidator("json", agendaSettingsSchema, validationHook), async (c) =>
       ok(c, await svc.saveSettings(c.var.ctx, c.req.valid("json"))),
     )

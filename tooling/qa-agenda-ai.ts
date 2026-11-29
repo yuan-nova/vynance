@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
 import { cleanupUsers, createTestBook, createTestUser, testDb } from "../apps/api/src/db/test-fixtures"
+import { UnitOfWork } from "../apps/api/src/db/unit-of-work"
 import { newId } from "../apps/api/src/lib/id"
 import { createOpenRouterAsk } from "../apps/api/src/lib/llm"
 import { AdvisorRepository } from "../apps/api/src/modules/advisor/advisor.repository"
@@ -24,6 +25,7 @@ const uid = newId(),
   results: unknown[] = []
 const repo = new AdvisorRepository(testDb)
 const agenda = new AgendaService({
+  uow: new UnitOfWork(testDb, (exec) => ({ agenda: new AgendaRepository(exec) })),
   repo: new AgendaRepository(testDb),
   newId,
   now: () => new Date(),
