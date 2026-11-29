@@ -103,6 +103,66 @@ const successStream = () =>
     ]),
   )
 
+test("provider kustom memakai endpoint dan model konfigurasi tanpa parameter OpenRouter", async () => {
+  let endpoint = ""
+  let payload: Record<string, unknown> = {}
+  const ask = createOpenRouterAsk({
+    apiKey: "test",
+    model: "deepseek-flash",
+    visionModel: "deepseek-flash",
+    baseUrl: "https://router.example/v1/",
+    tracer: null,
+    fetchFn: (async (url: unknown, init: RequestInit) => {
+      endpoint = String(url)
+      payload = JSON.parse(String(init.body))
+      return successStream()
+    }) as unknown as typeof fetch,
+  })
+  if (ask)
+    for await (const _chunk of ask("system", "question", ["data:image/png;base64,test"])) {
+      /* consume */
+    }
+  expect(endpoint).toBe("https://router.example/v1/chat/completions")
+  expect(payload.model).toBe("deepseek-flash")
+  expect(payload).not.toHaveProperty("usage")
+  expect(payload.messages).toEqual([
+    { role: "system", content: "system" },
+    {
+      role: "user",
+      content: [
+        { type: "text", text: "question" },
+        // biome-ignore lint/style/useNamingConvention: OpenAI-compatible API field.
+        { type: "image_url", image_url: { url: "data:image/png;base64,test" } },
+      ],
+    },
+  ])
+})
+
+test("provider kustom tidak mencoba model fallback khusus OpenRouter pada 429", async () => {
+  let calls = 0
+  const ask = createOpenRouterAsk({
+    apiKey: "test",
+    model: "example/model:free",
+    baseUrl: "https://router.example/v1",
+    tracer: null,
+    fetchFn: (async () => {
+      calls++
+      return new Response("{}", { status: 429 })
+    }) as unknown as typeof fetch,
+  })
+  let error: unknown
+  try {
+    if (ask)
+      for await (const _chunk of ask("s", "q")) {
+        /* consume */
+      }
+  } catch (e) {
+    error = e
+  }
+  expect(error).toBeInstanceOf(LlmError)
+  expect(calls).toBe(1)
+})
+
 test("429 pada model gratis mencoba router gratis dan mencatat model aktual", async () => {
   const models: string[] = []
   let recorded = ""

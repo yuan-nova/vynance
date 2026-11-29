@@ -293,6 +293,7 @@ const plannedService = new PlannedService({
 
 const advisorLlm = createOpenRouterAsk({
   apiKey: env.LLM_API_KEY,
+  baseUrl: env.LLM_BASE_URL,
   model: env.LLM_MODEL,
   visionModel: env.LLM_VISION_MODEL,
   tracer: createLangfuse({

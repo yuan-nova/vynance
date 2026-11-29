@@ -6,7 +6,7 @@ const imageContent = (url: string) => ({
   // biome-ignore lint/style/useNamingConvention: OpenRouter API field.
   image_url: { url },
 })
-const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
+const DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 // Ruang untuk jawaban dan usulan aksi terstruktur, termasuk analisis dokumen.
 const MAX_TOKENS = 4000
 const REFUSED = "\n\nMaaf, pertanyaan ini belum bisa dijawab."
@@ -70,6 +70,7 @@ type Options = {
   tracer: LlmTracer | null
   fetchFn?: typeof fetch
   visionModel?: string
+  baseUrl?: string
 }
 
 /**
@@ -81,9 +82,12 @@ export function createOpenRouterAsk({
   model,
   tracer,
   fetchFn = fetch,
+  baseUrl = DEFAULT_BASE_URL,
   visionModel = "nvidia/nemotron-3.5-super-vl:free",
 }: Options): AskLlm | null {
   if (!apiKey) return null
+  const endpoint = `${baseUrl.replace(/\/+$/, "")}/chat/completions`
+  const isOpenRouter = new URL(endpoint).hostname === "openrouter.ai"
   return async function* ask(system, user, images, history = []) {
     const messages = [
       { role: "system", content: system },
@@ -98,7 +102,7 @@ export function createOpenRouterAsk({
     let failed: string | undefined
     try {
       const request = (selectedModel: string) =>
-        fetchFn(ENDPOINT, {
+        fetchFn(endpoint, {
           method: "POST",
           signal: AbortSignal.timeout(90_000),
           headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json", "x-title": "Vynance" },
@@ -107,13 +111,13 @@ export function createOpenRouterAsk({
             stream: true,
             // biome-ignore lint/style/useNamingConvention: nama parameter API OpenRouter.
             max_tokens: MAX_TOKENS,
-            usage: { include: true },
+            ...(isOpenRouter ? { usage: { include: true } } : {}),
             messages,
           }),
         })
       let res = await request(activeModel)
       // Retry only a rejected free-model request, never a partially delivered answer or a paid model.
-      if (res.status === 429 && activeModel.endsWith(":free")) {
+      if (isOpenRouter && res.status === 429 && activeModel.endsWith(":free")) {
         await res.body?.cancel()
         activeModel = "openrouter/free"
         logger.warn("model gratis penuh, mencoba router gratis", { model, fallback: activeModel })
