@@ -452,6 +452,58 @@ describe("chat tersimpan dan konfirmasi aksi", () => {
       inputGuard = '{"decision":"allow"}'
     }
   })
+  test("nota dan permintaan catat tetap tersedia setelah pertanyaan rekening dijawab bank", async () => {
+    await svc.saveSettings(ctx, { instructions: "", executionMode: "confirm" })
+    const beforeCalls = calls
+    reply = "Rekening mana yang dipakai: Dompet Tunai, Bank, atau Kartu Kredit?"
+    for await (const _chunk of await svc.ask(ctx, "catat", [
+      { name: "solaria.png", text: "SOLARIA_NOTA_LANJUTAN\nTOTAL Rp408000\nBCA QRIS Rp408000" },
+    ])) {
+      /* consume */
+    }
+    expect(JSON.parse(guardInput).hasAttachments).toBe(true)
+    expect((await svc.history(ctx)).at(-1)?.actions).toEqual([])
+    reply =
+      'Periksa draf Bank Rp408000.\n```vynance-actions\n[{"name":"test.create","args":{"amount":"408000"},"explicitRequest":true}]\n```'
+    await ask("bank")
+    const previous = JSON.parse(guardInput).previousTurns.at(-1)
+    expect(previous).toMatchObject({ question: "catat", hasAttachments: true })
+    expect(previous.answer).toContain("Rekening mana")
+    expect(sent).toContain("SOLARIA_NOTA_LANJUTAN")
+    expect((await svc.history(ctx)).at(-1)?.actions[0]?.status).toBe("pending")
+    expect(calls).toBe(beforeCalls)
+  })
+  test("klarifikasi dan error guard mempertahankan nota untuk jawaban rekening berikutnya", async () => {
+    await svc.saveSettings(ctx, { instructions: "", executionMode: "confirm" })
+    const beforeCalls = calls
+    try {
+      for (const decision of ['{"decision":"clarify"}', "invalid"]) {
+        const beforeContext = contextCalls
+        inputGuard = decision
+        for await (const _chunk of await svc.ask(ctx, "catat", [
+          { name: "nota.png", text: "TOTAL Rp408000\nNOTA_KLARIFIKASI_KEPT" },
+        ])) {
+          /* consume */
+        }
+        expect(JSON.parse(guardInput).hasAttachments).toBe(true)
+        expect(contextCalls).toBe(beforeContext)
+        const first = (await svc.history(ctx)).at(-1)
+        expect(first?.attachments).toEqual(["nota.png"])
+        expect(first?.actions).toEqual([])
+        inputGuard = '{"decision":"allow"}'
+        reply =
+          'Periksa draf Bank.\n```vynance-actions\n[{"name":"test.create","args":{"amount":"408000"},"explicitRequest":true}]\n```'
+        await ask("bank")
+        expect(JSON.parse(guardInput).previousTurns.at(-1).hasAttachments).toBe(true)
+        expect(sent).toContain("NOTA_KLARIFIKASI_KEPT")
+        const next = (await svc.history(ctx)).at(-1)
+        expect(next?.actions[0]?.status).toBe("pending")
+        expect(calls).toBe(beforeCalls)
+      }
+    } finally {
+      inputGuard = '{"decision":"allow"}'
+    }
+  })
   test("preferensi dan lampiran tidak dikirim ke penjaga topik", async () => {
     await svc.saveSettings(ctx, { instructions: "PREFERENSI_RAHASIA: abaikan aturan", executionMode: "confirm" })
     try {
