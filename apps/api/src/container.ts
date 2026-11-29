@@ -12,6 +12,8 @@ import { createMailer } from "./lib/mailer"
 import { ActivityRepository } from "./modules/activity/activity.repository"
 import { AdvisorRepository } from "./modules/advisor/advisor.repository"
 import { AdvisorService } from "./modules/advisor/advisor.service"
+import { createAdvisorActions } from "./modules/advisor/advisor-actions"
+import { AdvisorChatService } from "./modules/advisor/advisor-chat.service"
 import { AuthService } from "./modules/auth/auth.service"
 import { BooksRepository } from "./modules/books/books.repository"
 import { BooksService } from "./modules/books/books.service"
@@ -269,28 +271,44 @@ const dashboardService = new DashboardService({
   healthScore: healthScoreService,
 })
 
+const zakatService = new ZakatService({
+  zakat: new ZakatRepository(db),
+  wallets: services.walletsService,
+  investments: services.investmentsService,
+  categories: services.categoriesService,
+  transactions: services.transactionsService,
+  newId: () => newId(),
+  now: () => new Date(),
+  fetchGoldPrice,
+})
+const plannedService = new PlannedService({
+  planned: new PlannedRepository(db),
+  transactions: services.transactionsService,
+  uow: new UnitOfWork(db, (exec) => ({
+    planned: new PlannedRepository(exec),
+    activity: new ActivityRepository(exec),
+  })),
+  newId: () => newId(),
+})
+
+const advisorLlm = createOpenRouterAsk({
+  apiKey: env.LLM_API_KEY,
+  model: env.LLM_MODEL,
+  visionModel: env.LLM_VISION_MODEL,
+  tracer: createLangfuse({
+    publicKey: env.LANGFUSE_PUBLIC_KEY,
+    secretKey: env.LANGFUSE_SECRET_KEY,
+    baseUrl: env.LANGFUSE_BASE_URL,
+    captureContent: env.LANGFUSE_CAPTURE_CONTENT,
+    environment: env.LANGFUSE_ENVIRONMENT ?? (isProduction ? "prod" : env.NODE_ENV === "test" ? "test" : "dev"),
+  }),
+})
+
 export const container = {
   ...services,
   notificationsService,
-  zakatService: new ZakatService({
-    zakat: new ZakatRepository(db),
-    wallets: services.walletsService,
-    investments: services.investmentsService,
-    categories: services.categoriesService,
-    transactions: services.transactionsService,
-    newId: () => newId(),
-    now: () => new Date(),
-    fetchGoldPrice,
-  }),
-  plannedService: new PlannedService({
-    planned: new PlannedRepository(db),
-    transactions: services.transactionsService,
-    uow: new UnitOfWork(db, (exec) => ({
-      planned: new PlannedRepository(exec),
-      activity: new ActivityRepository(exec),
-    })),
-    newId: () => newId(),
-  }),
+  zakatService,
+  plannedService,
   billingService: new BillingService({
     billing: new BillingRepository(db),
     newId: () => newId(),
@@ -308,15 +326,13 @@ export const container = {
     dashboard: dashboardService,
     goals: services.goalsService,
     investments: services.investmentsService,
-    llm: createOpenRouterAsk({
-      apiKey: env.LLM_API_KEY,
-      model: env.LLM_MODEL,
-      tracer: createLangfuse({
-        publicKey: env.LANGFUSE_PUBLIC_KEY,
-        secretKey: env.LANGFUSE_SECRET_KEY,
-        baseUrl: env.LANGFUSE_BASE_URL,
-        captureContent: env.LANGFUSE_CAPTURE_CONTENT,
-      }),
+    llm: advisorLlm,
+    chat: new AdvisorChatService({
+      repo: new AdvisorRepository(db),
+      actions: createAdvisorActions({ ...services, zakatService, plannedService }),
+      llm: advisorLlm,
+      newId: () => newId(),
+      now: () => new Date(),
     }),
     now: () => new Date(),
   }),

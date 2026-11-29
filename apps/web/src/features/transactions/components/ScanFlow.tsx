@@ -1,7 +1,8 @@
-import { dateOnlyOf, parseScanText, type ScanCommitInput } from "@vynance/shared"
+import { dateOnlyOf, parseScanText, receiptNeedsRupiah, type ScanCommitInput } from "@vynance/shared"
 import { useState } from "react"
 import { Button } from "@/components/Button"
 import { Money } from "@/components/Money"
+import { useAdvisorConsent, useReadAdvisorImage, useSaveConsent } from "@/features/advisor"
 import { useCategories } from "@/features/categories"
 import { useWallets } from "@/features/wallets"
 import { useCommitScan } from "../hooks/useTransactions"
@@ -19,23 +20,11 @@ type Row = {
 
 type ScanFlowProps = { bookId: string; onSaved: (count: number) => void }
 
-/** OCR di perangkat (ADR 0004): gambar tidak pernah keluar dari ponsel; hanya baris yang dipilih yang dikirim. */
-async function ocr(file: File, onProgress: (p: number) => void): Promise<string> {
-  const { createWorker } = await import("tesseract.js")
-  const worker = await createWorker("ind+eng", 1, {
-    logger: (m: { status: string; progress: number }) => {
-      if (m.status === "recognizing text") onProgress(m.progress)
-    },
-  })
-  try {
-    return (await worker.recognize(file)).data.text
-  } finally {
-    await worker.terminate()
-  }
-}
-
 /** Tambah Cepat (PB-03): pilih foto struk/mutasi atau tempel teks → tinjau baris → simpan semua. */
 export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
+  const vision = useReadAdvisorImage(bookId)
+  const consent = useAdvisorConsent(bookId)
+  const saveConsent = useSaveConsent(bookId)
   const wallets = useWallets(bookId)
   const expenseCats = useCategories(bookId, "expense")
   const incomeCats = useCategories(bookId, "income")
@@ -55,6 +44,10 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
     catsFor(t).find((c) => c.name.toLowerCase() === name?.toLowerCase())?.id ?? ""
 
   const parse = (raw: string) => {
+    if (receiptNeedsRupiah(raw, "")) {
+      setError("Struk memakai mata uang asing. Catat lewat chat dengan nominal rupiah atau kurs yang kamu tentukan.")
+      return
+    }
     const today = dateOnlyOf(new Date())
     const r = parseScanText(raw, today.slice(0, 4))
     if (r.rows.length === 0) {
@@ -84,11 +77,11 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
     setError(null)
     setProgress(0)
     try {
-      const t = await ocr(file, setProgress)
+      const t = await vision.mutateAsync(file)
       setText(t)
       parse(t)
-    } catch {
-      setError("Gambar gagal dibaca. Tempel teks struk atau mutasi sebagai gantinya.")
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gambar gagal dibaca. Tempel teks struk atau mutasi sebagai gantinya.")
     } finally {
       setProgress(null)
     }
@@ -98,7 +91,7 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
     setRows((rs) => rs?.map((r, j) => (j === i ? { ...r, ...p } : r)) ?? null)
 
   const picked = rows?.filter((r) => r.pick) ?? []
-  const missing = picked.some((r) => (r.type === "transfer" ? !r.toWalletId || r.toWalletId === wallet : !r.categoryId))
+  const missing = picked.some((r) => r.type === "transfer" && (!r.toWalletId || r.toWalletId === wallet))
 
   const save = () => {
     const items: ScanCommitInput["items"] = picked.map((r) =>
@@ -116,7 +109,7 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
             amount: r.amount,
             txDate: r.txDate,
             walletId: wallet,
-            categoryId: r.categoryId,
+            categoryId: r.categoryId || null,
             note: r.note,
           },
     )
@@ -127,15 +120,30 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
     return (
       <div className="scan-flow">
         <p className="body">
-          Foto struk, mutasi rekening, atau riwayat e-wallet. Gambar dibaca di perangkat ini dan tidak diunggah.
+          Foto struk, mutasi rekening, atau riwayat e-wallet. Gambar dikirim ke penyedia AI untuk dibaca. Tinjau
+          hasilnya sebelum menyimpan transaksi.
         </p>
+        {consent.isError ? (
+          <p className="field-error" role="alert">
+            Izin AI gagal dimuat. Coba buka ulang.
+          </p>
+        ) : null}
+        {consent.data && !consent.data.consentedAt ? (
+          <Button
+            full
+            loading={saveConsent.isPending}
+            onClick={() => saveConsent.mutate(true, { onError: (e) => setError(e.message) })}
+          >
+            Izinkan pembacaan gambar dengan AI
+          </Button>
+        ) : null}
         <label className="btn btn-soft btn-full scan-pick">
           <input
             type="file"
             accept="image/*"
             capture="environment"
             className="sr-only"
-            disabled={progress !== null}
+            disabled={progress !== null || !consent.data?.consentedAt}
             onChange={(e) => void onFile(e.target.files?.[0])}
           />
           {progress !== null ? `Membaca gambar… ${Math.round(progress * 100)}%` : "Pilih atau ambil foto"}
@@ -158,6 +166,10 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
 
   return (
     <div className="scan-flow">
+      <details>
+        <summary>Teks hasil pembacaan</summary>
+        <p className="body scan-extracted-text">{text}</p>
+      </details>
       <label className="field">
         <span className="field-label">Rekening</span>
         <select className="field-input" value={wallet} onChange={(e) => setWalletId(e.target.value)}>
@@ -212,11 +224,10 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
                 <select
                   className="field-input"
                   aria-label={`Kategori baris ${i + 1}`}
-                  aria-invalid={r.pick && !r.categoryId ? "true" : undefined}
                   value={r.categoryId}
                   onChange={(e) => patch(i, { categoryId: e.target.value })}
                 >
-                  <option value="">Pilih kategori</option>
+                  <option value="">Tanpa kategori</option>
                   {catsFor(r.type).map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -240,7 +251,7 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
         disabled={picked.length === 0 || missing || !wallet}
         onClick={save}
       >
-        {missing ? "Lengkapi kategori atau rekening tujuan" : `Simpan ${picked.length} transaksi`}
+        {missing ? "Lengkapi rekening tujuan" : `Simpan ${picked.length} transaksi`}
       </Button>
       <Button variant="ghost" full onClick={() => setRows(null)}>
         Scan ulang

@@ -1,9 +1,14 @@
 import type { AskLlm, LlmTracer } from "@vynance/shared"
 import { logger } from "./logger"
 
+const imageContent = (url: string) => ({
+  type: "image_url",
+  // biome-ignore lint/style/useNamingConvention: OpenRouter API field.
+  image_url: { url },
+})
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
-// ±300 kata; batas keras di atasnya supaya jawaban tidak terpotong di tengah kalimat.
-const MAX_TOKENS = 2000
+// Ruang untuk jawaban dan usulan aksi terstruktur, termasuk analisis dokumen.
+const MAX_TOKENS = 4000
 const REFUSED = "\n\nMaaf, pertanyaan ini belum bisa dijawab."
 
 // Bentuk respons OpenRouter (snake_case dari API).
@@ -20,6 +25,7 @@ type Choice = {
   finish_reason?: string | null
 }
 type Chunk = {
+  model?: string
   choices?: Choice[]
   usage?: Usage
   error?: { message?: string }
@@ -44,38 +50,78 @@ export async function* parseSse(body: ReadableStream<Uint8Array>): AsyncGenerato
   }
 }
 
-type Options = { apiKey: string | undefined; model: string; tracer: LlmTracer | null }
+export class LlmError extends Error {
+  constructor(readonly status: number) {
+    super(
+      status === 429
+        ? "Model AI sedang penuh atau kuota habis. Coba lagi beberapa saat."
+        : status === 401 || status === 403
+          ? "Akses penyedia AI ditolak. Periksa API key dan izin model."
+          : status === 402
+            ? "Kredit penyedia AI tidak mencukupi. Periksa saldo OpenRouter."
+            : "Penyedia AI sedang bermasalah. Coba lagi beberapa saat.",
+    )
+  }
+}
+
+type Options = {
+  apiKey: string | undefined
+  model: string
+  tracer: LlmTracer | null
+  fetchFn?: typeof fetch
+  visionModel?: string
+}
 
 /**
  * Penyedia LLM untuk AI advisor (ADR 0006): OpenRouter, di-stream lewat fetch.
  * Tiap panggilan dicatat ke Langfuse bila tracer aktif.
  */
-export function createOpenRouterAsk({ apiKey, model, tracer }: Options): AskLlm | null {
+export function createOpenRouterAsk({
+  apiKey,
+  model,
+  tracer,
+  fetchFn = fetch,
+  visionModel = "nvidia/nemotron-3.5-super-vl:free",
+}: Options): AskLlm | null {
   if (!apiKey) return null
-  return async function* ask(system, user) {
+  return async function* ask(system, user, images, history = []) {
+    const messages = [
+      { role: "system", content: system },
+      ...history,
+      { role: "user", content: images?.length ? [{ type: "text", text: user }, ...images.map(imageContent)] : user },
+    ]
     const started = new Date()
+    let activeModel = images?.length ? visionModel : model
     let output = ""
     let finish: string | null = null
     let usage: Usage | undefined
     let failed: string | undefined
     try {
-      const res = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json", "x-title": "Vynance" },
-        body: JSON.stringify({
-          model,
-          stream: true,
-          // biome-ignore lint/style/useNamingConvention: nama parameter API OpenRouter.
-          max_tokens: MAX_TOKENS,
-          usage: { include: true },
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user },
-          ],
-        }),
-      })
-      if (!res.ok || !res.body) throw new Error(`openrouter ${res.status}`)
+      const request = (selectedModel: string) =>
+        fetchFn(ENDPOINT, {
+          method: "POST",
+          signal: AbortSignal.timeout(90_000),
+          headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json", "x-title": "Vynance" },
+          body: JSON.stringify({
+            model: selectedModel,
+            stream: true,
+            // biome-ignore lint/style/useNamingConvention: nama parameter API OpenRouter.
+            max_tokens: MAX_TOKENS,
+            usage: { include: true },
+            messages,
+          }),
+        })
+      let res = await request(activeModel)
+      // Retry only a rejected free-model request, never a partially delivered answer or a paid model.
+      if (res.status === 429 && activeModel.endsWith(":free")) {
+        await res.body?.cancel()
+        activeModel = "openrouter/free"
+        logger.warn("model gratis penuh, mencoba router gratis", { model, fallback: activeModel })
+        res = await request(activeModel)
+      }
+      if (!res.ok || !res.body) throw new LlmError(res.status)
       for await (const chunk of parseSse(res.body)) {
+        if (chunk.model) activeModel = chunk.model
         if (chunk.error) throw new Error(chunk.error.message ?? "openrouter stream error")
         if (chunk.usage) usage = chunk.usage
         const choice = chunk.choices?.[0]
@@ -86,6 +132,7 @@ export function createOpenRouterAsk({ apiKey, model, tracer }: Options): AskLlm 
           yield text
         }
       }
+      if (!output && finish !== "content_filter") throw new LlmError(502)
       if (finish === "content_filter") yield REFUSED
       if (finish === "length") yield "…"
     } catch (e) {
@@ -94,14 +141,11 @@ export function createOpenRouterAsk({ apiKey, model, tracer }: Options): AskLlm 
       throw e
     } finally {
       tracer?.generation({
-        name: "advisor.ask",
-        model,
+        name: images?.length ? "advisor.ocr" : "advisor.ask",
+        model: activeModel,
         startTime: started,
         endTime: new Date(),
-        input: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
+        input: messages,
         output,
         usage: usage && { input: usage.prompt_tokens, output: usage.completion_tokens, totalCost: usage.cost },
         level: failed ? "ERROR" : "DEFAULT",

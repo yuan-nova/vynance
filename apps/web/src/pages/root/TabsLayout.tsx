@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { Outlet } from "@tanstack/react-router"
+import { Link, Outlet, useRouterState } from "@tanstack/react-router"
 import { notificationText } from "@vynance/shared"
 import { useState } from "react"
 import { BottomNav } from "@/components/BottomNav"
 import { Button } from "@/components/Button"
+import { Icon } from "@/components/Icon"
 import { PullIndicator } from "@/components/PullIndicator"
 import { Sheet } from "@/components/Sheet"
 import { OfflineBanner } from "@/components/States"
@@ -12,6 +13,7 @@ import { useNotifications } from "@/features/notifications"
 import { AddTransactionForm, ScanFlow, useOutboxCount, useOutboxSync } from "@/features/transactions"
 import { useBookRealtime } from "@/lib/hooks/useBookRealtime"
 import { useDeviceNotifications } from "@/lib/hooks/useDeviceNotifications"
+import { useKeyboardOpen } from "@/lib/hooks/useKeyboardOpen"
 import { usePullToRefresh } from "@/lib/hooks/usePullToRefresh"
 import { qk } from "@/lib/query-keys"
 import { showSnackbar } from "@/lib/snackbar"
@@ -19,6 +21,8 @@ import { showSnackbar } from "@/lib/snackbar"
 /** Shell layar tab: konten + bottom nav + sheet Catat transaksi dan Scan struk (ADR 0001, PB-03). */
 export function TabsLayout() {
   const book = useActiveBook()
+  const path = useRouterState({ select: (state) => state.location.pathname })
+  const keyboardOpen = useKeyboardOpen()
   const qc = useQueryClient()
   const notes = useNotifications(book?.id ?? "")
   useDeviceNotifications(notes.data?.items.map((n) => ({ ...n, ...notificationText(n) })))
@@ -56,13 +60,19 @@ export function TabsLayout() {
     setOpenCount((n) => n + 1)
     setSheet(s)
   }
+  const showChatShortcut = !path.startsWith("/lainnya/asisten") && !keyboardOpen && sheet === null
   return (
-    <div className="app-shell">
+    <div className={`app-shell${showChatShortcut ? " app-shell-chat-shortcut" : ""}`}>
       <OfflineBanner pending={pending} />
       <PullIndicator state={pull} />
       <main className="app-main">
         <Outlet />
       </main>
+      {showChatShortcut ? (
+        <Link to="/lainnya/asisten" className="chat-shortcut" aria-label="Buka chat AI" title="Buka chat AI">
+          <Icon name="spark" size={24} />
+        </Link>
+      ) : null}
       <BottomNav onAdd={() => open("add")} onScan={() => open("scan")} />
       <Sheet open={sheet === "add"} title="Catat transaksi" onClose={close}>
         {book ? (

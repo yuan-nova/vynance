@@ -35,14 +35,20 @@ export function LoginPage() {
       </div>
       <div className="stack">
         {providers.data?.google ? (
-          <Button
-            variant="dark"
-            full
-            loading={google.isPending}
+          <button
+            type="button"
+            className="btn btn-full login-google"
+            disabled={google.isPending}
+            aria-busy={google.isPending || undefined}
             onClick={() => google.mutate(undefined, { onError: (e) => showSnackbar(e.message, { tone: "error" }) })}
           >
-            Lanjut dengan Google
-          </Button>
+            {google.isPending ? (
+              <span className="spinner" aria-hidden="true" />
+            ) : (
+              <img src="/google.svg" width="20" height="20" alt="" aria-hidden="true" />
+            )}
+            <span>Lanjut dengan Google</span>
+          </button>
         ) : null}
         <Button variant={providers.data?.google ? "ghost" : "dark"} full onClick={() => setEmailOpen(true)}>
           Masuk dengan email

@@ -16,11 +16,14 @@ const envSchema = z
     EMAIL_API_KEY: optional,
     /** Kunci OpenRouter untuk AI advisor (ADR 0006). Kosong = fitur AI mati (503). */
     LLM_API_KEY: optional,
+    LLM_VISION_MODEL: z.string().min(1).default("nvidia/nemotron-3.5-super-vl:free"),
     /** Slug model OpenRouter, mis. `anthropic/claude-opus-5.5`. */
     LLM_MODEL: z.string().min(1).default("anthropic/claude-opus-5.5"),
     /** Langfuse (observabilitas LLM). Kosong = tidak dicatat. */
     LANGFUSE_PUBLIC_KEY: optional,
     LANGFUSE_SECRET_KEY: optional,
+    /** Empty = derive dev/prod/test from NODE_ENV. */
+    LANGFUSE_ENVIRONMENT: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["dev", "prod", "test"]).optional()),
     LANGFUSE_BASE_URL: z.url().default("https://cloud.langfuse.com"),
     /** "1" = isi prompt dan jawaban ikut direkam. Bawaan mati karena berisi data keuangan pengguna. */
     LANGFUSE_CAPTURE_CONTENT: z.preprocess((v) => v === "1" || v === "true", z.boolean()),

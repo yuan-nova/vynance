@@ -27,14 +27,14 @@ export const transactionSchema = z.object({
 })
 export type Transaction = z.infer<typeof transactionSchema>
 
-// BR-30: jumlah > 0. Kategori wajib untuk uang masuk/keluar; transfer memakai rekening tujuan (BR-31).
+// BR-30: jumlah > 0. Kategori opsional untuk uang masuk/keluar; transfer memakai rekening tujuan (BR-31).
 const incomeExpense = z
   .object({
     type: z.enum(["income", "expense"]),
     amount: positiveMoneySchema,
     txDate: dateOnlySchema,
     walletId: ulid,
-    categoryId: ulid,
+    categoryId: ulid.nullable().default(null),
     note,
   })
   .strict()

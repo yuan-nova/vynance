@@ -253,6 +253,7 @@ export class TransactionsService {
       if (!(await r.assets.findById(bookId, input.assetId))) throw new BusinessError("ASSET_NOT_FOUND", "assetId")
       return { toWalletId: null, categoryId: null, assetId: input.assetId }
     }
+    if (input.categoryId === null) return { toWalletId: null, categoryId: null, assetId: null }
     const [cat] = await r.categories.existActive(bookId, [input.categoryId])
     if (!cat) throw new BusinessError("CATEGORY_NOT_FOUND", "categoryId")
     const rule = checkCategoryKind(input.type, cat.kind)

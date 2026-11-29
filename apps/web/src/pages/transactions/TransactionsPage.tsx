@@ -43,10 +43,6 @@ const TYPE_CHIPS = [
   { value: "masuk", label: "Masuk" },
   { value: "transfer", label: "Transfer" },
 ] as const
-const MODE_CHIPS = [
-  { value: "riwayat", label: "Riwayat" },
-  { value: "kategori", label: "Per kategori" },
-] as const
 const TYPE_MAP: Record<string, TxType | undefined> = { keluar: "expense", masuk: "income", transfer: "transfer" }
 
 /** Layar Transaksi (design/05-transactions.svg, FR-21). Bulan, jenis, rekening, dan cari disimpan di URL. */
@@ -117,6 +113,12 @@ export function TransactionsPage() {
         title="Transaksi"
         actions={
           <span className="home-actions">
+            <IconButton
+              icon={byCategory ? "list" : "grid"}
+              label={byCategory ? "Tampilkan riwayat" : "Tampilkan per kategori"}
+              aria-pressed={byCategory}
+              onClick={() => void navigate({ search: (s) => ({ ...s, mode: byCategory ? "riwayat" : "kategori" }) })}
+            />
             <a
               className="icon-btn"
               href={transactionsCsvUrl(bookId, filter)}
@@ -157,14 +159,6 @@ export function TransactionsPage() {
           <Money value={summary.data ? BigInt(summary.data.expense) : null} sign="expense" tone="exp" />
         </div>
       </section>
-      <div className="chip-scroll">
-        <ChipGroup
-          label="Tampilan"
-          options={MODE_CHIPS}
-          value={search.mode}
-          onChange={(mode) => void navigate({ search: (s) => ({ ...s, mode }) })}
-        />
-      </div>
       {!byCategory ? <PlannedSection items={plannedItems} currentMonth={currentMonth} onOpen={setRealizing} /> : null}
       <div className="chip-scroll">
         <ChipGroup
@@ -193,6 +187,9 @@ export function TransactionsPage() {
       {byCategory && list.isSuccess && groups.length > 0 ? (
         <CategoryGroups
           groups={groups}
+          plannedItems={plannedForGroups}
+          currentMonth={currentMonth}
+          onOpenPlanned={setRealizing}
           categoryName={(id) => allCats.find((c) => c.id === id)?.name ?? "(dihapus)"}
           onOpen={(tx) => void navigate({ to: "/transaksi/$id", params: { id: tx.id } })}
         />

@@ -1,0 +1,25 @@
+[Unit]
+Description=Vynance API
+After=network-online.target mysql.service
+Wants=network-online.target
+Requires=mysql.service
+
+[Service]
+Type=simple
+User=vynance
+Group=vynance
+WorkingDirectory=/opt/vynance
+Environment=NODE_ENV=production
+ExecStart=/usr/local/bin/bun --env-file=/opt/vynance/.env apps/api/src/index.ts
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

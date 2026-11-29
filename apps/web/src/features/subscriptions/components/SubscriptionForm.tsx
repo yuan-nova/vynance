@@ -180,7 +180,7 @@ export function SubscriptionForm({
           label="Kategori"
           options={categories.map((c) => ({ value: c.id, label: c.name }))}
           value={categoryId}
-          onChange={setCategoryId}
+          onChange={(id) => setCategoryId(id === categoryId ? "" : id)}
         />
       ) : null}
       {errors.categoryId ? (

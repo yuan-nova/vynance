@@ -27,3 +27,19 @@ test("kelompok per kategori dengan pagu, realisasi, dan rencana belum direalisas
     [null, "other", null, 0n, 0n, 1],
   ])
 })
+
+test("penghasilan tanpa kategori tetap tampil dan terpisah dari transfer", () => {
+  const groups = groupTransactionsByCategory([{ type: "transfer", amount: "100", categoryId: null }], {
+    budgets: new Map(),
+    planned: [
+      { categoryId: null, amount: "12000000", sourceType: "income", status: "pending" },
+      { categoryId: null, amount: "500", sourceType: "subscription", status: "skipped" },
+      { categoryId: "DONE", amount: "100", sourceType: "income", status: "realized" },
+    ],
+  })
+  expect(groups.map((g) => [g.categoryId, g.kind, g.planned, g.transactions.length])).toEqual([
+    [null, "income", 12000000n, 0],
+    [null, "expense", 0n, 0],
+    [null, "other", 0n, 1],
+  ])
+})

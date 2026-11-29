@@ -35,6 +35,7 @@ import { Route as TabsLainnyaSlipGajiRouteImport } from './routes/_tabs/lainnya/
 import { Route as TabsLainnyaTargetRouteImport } from './routes/_tabs/lainnya/target'
 import { Route as TabsLainnyaZakatRouteImport } from './routes/_tabs/lainnya/zakat'
 import { Route as TabsTransaksiIdRouteImport } from './routes/_tabs/transaksi_.$id'
+import { Route as TabsLainnyaAsistenPengaturanRouteImport } from './routes/_tabs/lainnya/asisten_.pengaturan'
 import { Route as TabsLainnyaRekeningIdRouteImport } from './routes/_tabs/lainnya/rekening_.$id'
 
 const TabsRoute = TabsRouteImport.update({
@@ -166,6 +167,12 @@ const TabsTransaksiIdRoute = TabsTransaksiIdRouteImport.update({
   path: '/transaksi/$id',
   getParentRoute: () => TabsRoute,
 } as any)
+const TabsLainnyaAsistenPengaturanRoute =
+  TabsLainnyaAsistenPengaturanRouteImport.update({
+    id: '/lainnya/asisten_/pengaturan',
+    path: '/lainnya/asisten/pengaturan',
+    getParentRoute: () => TabsRoute,
+  } as any)
 const TabsLainnyaRekeningIdRoute = TabsLainnyaRekeningIdRouteImport.update({
   id: '/lainnya/rekening_/$id',
   path: '/lainnya/rekening/$id',
@@ -198,6 +205,7 @@ export interface FileRoutesByFullPath {
   '/lainnya/zakat': typeof TabsLainnyaZakatRoute
   '/transaksi/$id': typeof TabsTransaksiIdRoute
   '/lainnya/': typeof TabsLainnyaIndexRoute
+  '/lainnya/asisten/pengaturan': typeof TabsLainnyaAsistenPengaturanRoute
   '/lainnya/rekening/$id': typeof TabsLainnyaRekeningIdRoute
 }
 export interface FileRoutesByTo {
@@ -226,6 +234,7 @@ export interface FileRoutesByTo {
   '/lainnya/zakat': typeof TabsLainnyaZakatRoute
   '/transaksi/$id': typeof TabsTransaksiIdRoute
   '/lainnya': typeof TabsLainnyaIndexRoute
+  '/lainnya/asisten/pengaturan': typeof TabsLainnyaAsistenPengaturanRoute
   '/lainnya/rekening/$id': typeof TabsLainnyaRekeningIdRoute
 }
 export interface FileRoutesById {
@@ -256,6 +265,7 @@ export interface FileRoutesById {
   '/_tabs/lainnya/zakat': typeof TabsLainnyaZakatRoute
   '/_tabs/transaksi_/$id': typeof TabsTransaksiIdRoute
   '/_tabs/lainnya/': typeof TabsLainnyaIndexRoute
+  '/_tabs/lainnya/asisten_/pengaturan': typeof TabsLainnyaAsistenPengaturanRoute
   '/_tabs/lainnya/rekening_/$id': typeof TabsLainnyaRekeningIdRoute
 }
 export interface FileRouteTypes {
@@ -286,6 +296,7 @@ export interface FileRouteTypes {
     | '/lainnya/zakat'
     | '/transaksi/$id'
     | '/lainnya/'
+    | '/lainnya/asisten/pengaturan'
     | '/lainnya/rekening/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -314,6 +325,7 @@ export interface FileRouteTypes {
     | '/lainnya/zakat'
     | '/transaksi/$id'
     | '/lainnya'
+    | '/lainnya/asisten/pengaturan'
     | '/lainnya/rekening/$id'
   id:
     | '__root__'
@@ -343,6 +355,7 @@ export interface FileRouteTypes {
     | '/_tabs/lainnya/zakat'
     | '/_tabs/transaksi_/$id'
     | '/_tabs/lainnya/'
+    | '/_tabs/lainnya/asisten_/pengaturan'
     | '/_tabs/lainnya/rekening_/$id'
   fileRoutesById: FileRoutesById
 }
@@ -539,6 +552,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TabsTransaksiIdRouteImport
       parentRoute: typeof TabsRoute
     }
+    '/_tabs/lainnya/asisten_/pengaturan': {
+      id: '/_tabs/lainnya/asisten_/pengaturan'
+      path: '/lainnya/asisten/pengaturan'
+      fullPath: '/lainnya/asisten/pengaturan'
+      preLoaderRoute: typeof TabsLainnyaAsistenPengaturanRouteImport
+      parentRoute: typeof TabsRoute
+    }
     '/_tabs/lainnya/rekening_/$id': {
       id: '/_tabs/lainnya/rekening_/$id'
       path: '/lainnya/rekening/$id'
@@ -570,6 +590,7 @@ interface TabsRouteChildren {
   TabsLainnyaZakatRoute: typeof TabsLainnyaZakatRoute
   TabsTransaksiIdRoute: typeof TabsTransaksiIdRoute
   TabsLainnyaIndexRoute: typeof TabsLainnyaIndexRoute
+  TabsLainnyaAsistenPengaturanRoute: typeof TabsLainnyaAsistenPengaturanRoute
   TabsLainnyaRekeningIdRoute: typeof TabsLainnyaRekeningIdRoute
 }
 
@@ -594,6 +615,7 @@ const TabsRouteChildren: TabsRouteChildren = {
   TabsLainnyaZakatRoute: TabsLainnyaZakatRoute,
   TabsTransaksiIdRoute: TabsTransaksiIdRoute,
   TabsLainnyaIndexRoute: TabsLainnyaIndexRoute,
+  TabsLainnyaAsistenPengaturanRoute: TabsLainnyaAsistenPengaturanRoute,
   TabsLainnyaRekeningIdRoute: TabsLainnyaRekeningIdRoute,
 }
 

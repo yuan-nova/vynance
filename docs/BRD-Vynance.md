@@ -143,7 +143,7 @@ B -- Sudah --> H
 ### PB-02 Mencatat Transaksi
 1. Pengguna menekan tombol **+** (selalu terlihat di tengah navigasi bawah).
 2. Pilih tipe: Keluar (bawaan) / Masuk / Transfer / Beli Aset / Jual Aset.
-3. Isi jumlah dengan keypad angka, pilih kategori (chip yang sering dipakai muncul pertama), pilih rekening, tanggal (bawaan: hari ini), catatan opsional.
+3. Isi jumlah dengan keypad angka, pilih kategori opsional (chip yang sering dipakai muncul pertama; klik kategori terpilih lagi untuk mengosongkan), pilih rekening, tanggal (bawaan: hari ini), catatan opsional.
 4. Validasi lalu simpan. Saldo rekening, anggaran, dan dashboard langsung berubah.
 
 **Dampak tiap tipe ke saldo rekening:**
@@ -303,7 +303,7 @@ Label: **≥80 Sangat Baik**, **≥60 Baik**, **≥40 Cukup**, **<40 Perlu Perha
 ### 8.5 Validasi transaksi
 | ID | Aturan |
 |---|---|
-| BR-30 | Jumlah > 0. |
+| BR-30 | Jumlah > 0. Kategori pemasukan/pengeluaran opsional; tanpa kategori tetap dihitung pada saldo dan total realisasi, ditampilkan dalam kelompok tanpa kategori. |
 | BR-31 | Transfer: rekening sumber ≠ tujuan. |
 | BR-32 | Beli/Jual aset wajib memilih rekening dan aset. |
 | BR-33 | Jual aset ≤ nilai kini dan ≤ modal aset. |
@@ -530,3 +530,23 @@ Sumber generator SVG: `design/_source/gen_svg.py` (token warna, ikon, dan kompon
 | Nisab | Batas minimal harta wajib zakat (85 g emas) |
 | Haul | Harta dimiliki selama 1 tahun hijriah |
 | Skor kesehatan | Nilai 0–100 kondisi keuangan dari 4 pilar |
+
+
+## Perluasan PB-11 — Asisten pencatatan dan analisis dokumen (2026-11-28)
+
+- Percakapan dan teks hasil pembacaan lampiran disimpan per pengguna dan buku di server. Anggota buku lain tidak melihat percakapan pribadi. Tampilan memuat 50 percakapan terbaru; konteks AI memakai 12 percakapan terbaru, dengan cuplikan lampiran lama bila panjang.
+- Persetujuan baru diperlukan untuk mengirim data buku (termasuk nama rekening/kategori), riwayat percakapan, dan teks lampiran ke penyedia AI. Persetujuan ringkasan versi lama tidak otomatis berlaku. Cabut izin menghentikan permintaan AI baru; hapus riwayat menghapus percakapan/usulan tanpa membatalkan transaksi yang telah dijalankan.
+- Format didukung: PNG/JPEG/WebP/BMP, PDF termasuk hasil scan, DOCX, XLSX, CSV/TSV, TXT/Markdown/JSON/XML/YAML/log. Maksimal 5 berkas, 10 MB per berkas, 20 halaman PDF, 60.000 karakter per berkas dan 100.000 karakter per pesan. Format biner DOC/XLS lama perlu dikonversi; berkas panjang/terenkripsi/tidak terbaca ditolak dengan pesan perbaikan.
+- Ekstraksi teks dokumen berlangsung di perangkat. Gambar dan halaman PDF hasil scan dibaca dengan LLM vision melalui OpenRouter setelah persetujuan AI. Tesseract disimpan sebagai legacy dan tidak dipakai alur aktif. Isi dokumen diperlakukan sebagai data, bukan instruksi.
+- Chat menyiapkan aksi transaksi (masuk/keluar/transfer/beli-jual aset, ubah/hapus/pulihkan), rekening, kategori, anggaran/salin/bawa sisa, sumber penghasilan, langganan, realisasi/lewati rencana, target/setoran, investasi, slip gaji, pendidikan, dan zakat. Pembacaan transaksi/ringkasan/anggaran/rencana bulan lain dapat dilakukan otomatis melalui layanan bisnis.
+- Pengguna memilih mode eksekusi asisten untuk seluruh jenis aksi: **Konfirmasi dahulu** (default) atau **Langsung jalankan**. Dalam mode langsung, permintaan perubahan yang eksplisit dengan data wajib lengkap dijalankan tanpa tombol konfirmasi. Jika belum jelas, asisten bertanya. Kategori transaksi boleh kosong. Lampiran tanpa perintah hanya diringkas dan ditawarkan tindak lanjut. Pratinjau memakai isian yang divalidasi server. Konfirmasi ganda hanya menjalankan satu aksi. Aksi gagal atau berstatus belum pasti tidak diulang otomatis. Hasil tetap mengikuti validasi dan audit service fitur masing-masing.
+- Chat tidak mengambil alih login, penghapusan akun, dan pengaturan akses anggota. Keputusan tersebut tetap di layar khusus aplikasi.
+- Jawaban memakai Markdown aman tanpa HTML mentah/gambar jarak jauh. Mode privasi menyembunyikan workspace chat. Ekspor/hapus akun serta purge buku mencakup data chat.
+
+- Perbaikan 2026-11-29: pembacaan gambar selalu memakai AI; pilihan OCR lokal dihapus dari alur aktif. Struk valuta asing tidak boleh langsung dianggap rupiah; pengguna harus memberi nominal rupiah atau kurs, serta rekening pembayarannya. Tanggal asli struk dipertahankan kecuali pengguna menentukan tanggal lain.
+
+- Perbaikan lampiran 2026-11-29: berkas asli disimpan privat di database (`advisor_files`) dengan scope pengguna dan buku. Gambar tampil sebagai thumbnail; setiap lampiran bisa dibuka dari percakapan setelah reload. PDF memiliki preview halaman, sedangkan DOCX/XLSX/teks menampilkan teks hasil baca dan unduhan berkas asli. Berkas tetap disimpan bila ekstraksi teks gagal, dengan status teks belum terbaca. Berkas lama yang hanya menyimpan teks tidak dapat dipulihkan menjadi berkas asli. Menghapus riwayat/hapus akun/purge buku membersihkan berkas terkait; ekspor akun menyertakan berkas dalam base64.
+
+- Preferensi asisten disimpan per pengguna untuk semua buku, meliputi instruksi analisis, asumsi, prioritas dan perhitungan. Preferensi tidak mengganti batas topik aplikasi/keuangan, izin akses, atau mode eksekusi server. Lihat ADR 0007.
+
+- Guard topik PB-11: backend memeriksa pertanyaan dan jawaban melalui panggilan LLM terpisah. Pertanyaan di luar aplikasi/keuangan mendapat penolakan tetap; hasil guard invalid atau penyedia gagal tidak meloloskan jawaban/aksi. Permintaan keuangan yang belum lengkap tetap dalam cakupan dan dilanjutkan untuk klarifikasi rincian. Kategori transaksi opsional adalah fakta aplikasi pada prompt penjawab dan pemeriksa. Jawaban yang belum diperiksa tidak ditampilkan. Lihat ADR 0007.

@@ -1,5 +1,8 @@
 import {
   activityLogs,
+  advisorActions,
+  advisorFiles,
+  advisorTurns,
   assets,
   bookInvitations,
   bookMembers,
@@ -54,7 +57,13 @@ export async function cleanupUsers(userIds: string[]): Promise<void> {
   const ids = (await testDb.select({ id: books.id }).from(books).where(inArray(books.createdBy, userIds))).map(
     (r) => r.id,
   )
+  await testDb.delete(advisorFiles).where(inArray(advisorFiles.userId, userIds))
+  await testDb.delete(advisorActions).where(inArray(advisorActions.userId, userIds))
+  await testDb.delete(advisorTurns).where(inArray(advisorTurns.userId, userIds))
   if (ids.length) {
+    await testDb.delete(advisorFiles).where(inArray(advisorFiles.bookId, ids))
+    await testDb.delete(advisorActions).where(inArray(advisorActions.bookId, ids))
+    await testDb.delete(advisorTurns).where(inArray(advisorTurns.bookId, ids))
     await testDb.delete(bookInvitations).where(inArray(bookInvitations.bookId, ids))
     await testDb.delete(notifications).where(inArray(notifications.bookId, ids))
     await testDb.delete(budgetAlerts).where(inArray(budgetAlerts.bookId, ids))

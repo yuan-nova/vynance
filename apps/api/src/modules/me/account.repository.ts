@@ -1,5 +1,8 @@
 import {
   accounts,
+  advisorActions,
+  advisorFiles,
+  advisorTurns,
   bookMembers,
   books,
   categories,
@@ -20,6 +23,27 @@ import { and, asc, count, eq, inArray, isNull, like, ne } from "drizzle-orm"
 // Ekspor dan hapus akun (NFR-08). Data buku selalu difilter book_id milik buku tempat pengguna anggota aktif.
 export class AccountRepository {
   constructor(private readonly db: Executor) {}
+
+  async chatData(userId: string) {
+    const turns = await this.db
+      .select()
+      .from(advisorTurns)
+      .where(eq(advisorTurns.userId, userId))
+      .orderBy(asc(advisorTurns.createdAt))
+    const actions = await this.db.select().from(advisorActions).where(eq(advisorActions.userId, userId))
+    const files = await this.db.select().from(advisorFiles).where(eq(advisorFiles.userId, userId))
+    const [settings] = await this.db
+      .select({ instructions: users.aiInstructions, executionMode: users.aiExecutionMode })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+    return {
+      settings: { instructions: settings?.instructions ?? "", executionMode: settings?.executionMode ?? "confirm" },
+      turns,
+      actions,
+      files: files.map(({ data, ...metadata }) => ({ ...metadata, dataBase64: Buffer.from(data).toString("base64") })),
+    }
+  }
 
   /** Buku aktif tempat pengguna menjadi anggota. */
   memberBooks(userId: string): Promise<{ id: string; name: string; code: string; createdAt: Date }[]> {
@@ -173,6 +197,9 @@ export class AccountRepository {
     // Kode OTP tertunda menyimpan email di identifier.
     const escaped = email.replace(/[\\%_]/g, (ch) => `\\${ch}`)
     await this.db.delete(verifications).where(like(verifications.identifier, `%${escaped}`))
+    await this.db.delete(advisorFiles).where(eq(advisorFiles.userId, userId))
+    await this.db.delete(advisorActions).where(eq(advisorActions.userId, userId))
+    await this.db.delete(advisorTurns).where(eq(advisorTurns.userId, userId))
     await this.db.delete(sessions).where(eq(sessions.userId, userId))
     await this.db.delete(accounts).where(eq(accounts.userId, userId))
     await this.db

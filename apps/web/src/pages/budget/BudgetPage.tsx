@@ -23,6 +23,7 @@ export function BudgetPage() {
   const types = useInvestmentTypes(bookId)
   const carry = useCarryOver(bookId, month)
   const copy = useCopyPreviousPlan(bookId, month)
+  const [actionsOpen, setActionsOpen] = useState(false)
   const [confirmCopy, setConfirmCopy] = useState(false)
   const hasContent = Boolean(plan.data && (plan.data.version > 0 || plan.data.incomes.some((i) => !i.fromSource)))
   const runCopy = () =>
@@ -43,7 +44,19 @@ export function BudgetPage() {
   const ready = plan.data && categories.data && types.data
   return (
     <>
-      <TopBar level={1} title="Anggaran" />
+      <TopBar
+        level={1}
+        title="Anggaran"
+        actions={
+          <IconButton
+            icon="more"
+            label="Menu anggaran"
+            aria-haspopup="dialog"
+            aria-expanded={actionsOpen}
+            onClick={() => setActionsOpen(true)}
+          />
+        }
+      />
       <div className="month-nav">
         <IconButton
           icon="chev_l"
@@ -57,23 +70,55 @@ export function BudgetPage() {
           onClick={() => void navigate({ search: { bulan: addMonths(month, 1) } })}
         />
       </div>
-      <Button
-        variant="soft"
-        full
-        icon="spark"
-        onClick={() => void navigate({ to: "/anggaran/wizard", search: { bulan: month } })}
-      >
-        Susun dengan wizard 50/30/20
-      </Button>
-      <Button
-        variant="ghost"
-        full
-        icon="list"
-        loading={copy.isPending}
-        onClick={() => (hasContent ? setConfirmCopy(true) : runCopy())}
-      >
-        Salin rencana bulan lalu
-      </Button>
+      <Sheet open={actionsOpen} title="Aksi anggaran" onClose={() => setActionsOpen(false)}>
+        <p className="row-sub">{formatMonth(month)}</p>
+        <div className="stack">
+          <Button
+            variant="soft"
+            full
+            icon="spark"
+            disabled={!ready || carry.isPending || copy.isPending}
+            onClick={() => {
+              setActionsOpen(false)
+              void navigate({ to: "/anggaran/wizard", search: { bulan: month } })
+            }}
+          >
+            Susun dengan wizard 50/30/20
+          </Button>
+          <Button
+            variant="ghost"
+            full
+            icon="list"
+            disabled={!ready || carry.isPending}
+            loading={copy.isPending}
+            onClick={() => {
+              setActionsOpen(false)
+              hasContent ? setConfirmCopy(true) : runCopy()
+            }}
+          >
+            Salin rencana bulan lalu
+          </Button>
+          <Button
+            variant="ghost"
+            full
+            icon="repeat"
+            disabled={!ready || copy.isPending}
+            loading={carry.isPending}
+            onClick={() => {
+              setActionsOpen(false)
+              carry.mutate(undefined, {
+                onSuccess: () => {
+                  setReload((n) => n + 1)
+                  showSnackbar(`Sisa ${formatMonth(addMonths(month, -1))} dibawa ke bulan ini`)
+                },
+                onError: (e) => showSnackbar(e.message, { tone: "error" }),
+              })
+            }}
+          >
+            Bawa sisa bulan lalu
+          </Button>
+        </div>
+      </Sheet>
       <Sheet
         open={confirmCopy}
         title="Timpa rencana bulan ini?"
@@ -94,23 +139,6 @@ export function BudgetPage() {
           {formatMonth(addMonths(month, -1))}. Sisa yang sudah dibawa ikut hilang.
         </p>
       </Sheet>
-      <Button
-        variant="ghost"
-        full
-        icon="repeat"
-        loading={carry.isPending}
-        onClick={() =>
-          carry.mutate(undefined, {
-            onSuccess: () => {
-              setReload((n) => n + 1)
-              showSnackbar(`Sisa ${formatMonth(addMonths(month, -1))} dibawa ke bulan ini`)
-            },
-            onError: (e) => showSnackbar(e.message, { tone: "error" }),
-          })
-        }
-      >
-        Bawa sisa bulan lalu
-      </Button>
       {!ready && !plan.isError ? <Skeleton rows={4} height={88} /> : null}
       {plan.isError ? (
         <ErrorState message="Rencana gagal dimuat." onRetry={() => void plan.refetch()} retrying={plan.isFetching} />

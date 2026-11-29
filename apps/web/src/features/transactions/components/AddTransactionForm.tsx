@@ -96,7 +96,7 @@ export function AddTransactionForm({ bookId, onSaved, initial }: AddTransactionF
         ? { ...base, type, toWalletId: toWalletId ?? "" }
         : type === "asset_buy" || type === "asset_sell"
           ? { ...base, type, assetId: assetId ?? "" }
-          : { ...base, type, categoryId: categoryId ?? "" },
+          : { ...base, type, categoryId },
     )
     if (!parsed.success) {
       const issue = parsed.error.issues[0]
@@ -174,7 +174,7 @@ export function AddTransactionForm({ bookId, onSaved, initial }: AddTransactionF
             label="Kategori"
             options={chips.map((c) => ({ value: c.id, label: c.name }))}
             value={categoryId ?? ""}
-            onChange={setCategoryId}
+            onChange={(id) => setCategoryId(id === categoryId ? null : id)}
           />
           {sorted.length > CHIP_LIMIT ? (
             <button type="button" className="link-row" onClick={() => setShowAll((v) => !v)}>

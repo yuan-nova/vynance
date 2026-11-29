@@ -1,6 +1,6 @@
 # ADR 0004 — OCR struk di perangkat dengan tesseract.js
 
-- Status: diterima
+- Status: digantikan untuk alur aktif oleh ADR 0007; kode Tesseract dipertahankan sebagai legacy
 - Tanggal: 2026-11-28
 - Tiket: #36 (PB-03, TSD §14 no. 2)
 

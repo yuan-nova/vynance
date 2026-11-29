@@ -1,5 +1,5 @@
 export type CategoryGroup<T> = {
-  /** null = transaksi tanpa kategori (transfer, beli/jual aset). */
+  /** null = tanpa kategori; kind membedakan penghasilan, pengeluaran, dan transfer/aset. */
   categoryId: string | null
   kind: "income" | "expense" | "other"
   /** Pagu dari rencana bulanan (hanya kategori pengeluaran yang dialokasikan). */
@@ -23,7 +23,7 @@ export function groupTransactionsByCategory<T extends Tx>(
 ): CategoryGroup<T>[] {
   const groups = new Map<string, CategoryGroup<T>>()
   const get = (id: string | null, kind: CategoryGroup<T>["kind"]) => {
-    const key = id ?? ""
+    const key = id ?? `uncategorized:${kind}`
     let g = groups.get(key)
     if (!g) {
       g = {
@@ -46,8 +46,9 @@ export function groupTransactionsByCategory<T extends Tx>(
   }
   for (const [id] of opts.budgets) get(id, "expense")
   for (const p of opts.planned) {
-    if (p.status !== "pending" || !p.categoryId) continue
-    get(p.categoryId, p.sourceType === "income" ? "income" : "expense").planned += BigInt(p.amount)
+    if (p.status !== "pending" && p.status !== "skipped") continue
+    const g = get(p.categoryId, p.sourceType === "income" ? "income" : "expense")
+    if (p.status === "pending") g.planned += BigInt(p.amount)
   }
   const rank = { income: 0, expense: 1, other: 2 }
   const size = (g: CategoryGroup<T>) => [g.realized, g.budget ?? 0n, g.planned].reduce((a, b) => (a > b ? a : b))

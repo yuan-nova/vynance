@@ -1,5 +1,4 @@
 import type { LlmTracer } from "@vynance/shared"
-import { newId } from "./id"
 import { logger } from "./logger"
 
 type Options = {
@@ -8,52 +7,72 @@ type Options = {
   baseUrl: string
   /** false = isi prompt dan jawaban (data keuangan pengguna) tidak dikirim, hanya metrik. */
   captureContent: boolean
+  environment: "dev" | "prod" | "test"
   fetchFn?: typeof fetch
 }
 
 const HIDDEN = "[tidak direkam]"
 
 /**
- * Pencatat observabilitas LLM ke Langfuse lewat Ingestion API (TSD §12).
+ * Pencatat observabilitas LLM ke Langfuse lewat OTLP HTTP JSON (TSD §12).
  * Fire-and-forget: kegagalan Langfuse hanya dicatat di log, tidak pernah menggagalkan jawaban.
  */
 export function createLangfuse(o: Options): LlmTracer | null {
   if (!o.publicKey || !o.secretKey) return null
   const auth = `Basic ${btoa(`${o.publicKey}:${o.secretKey}`)}`
   const send = o.fetchFn ?? fetch
-  const url = `${o.baseUrl.replace(/\/$/, "")}/api/public/ingestion`
+  const url = `${o.baseUrl.replace(/\/$/, "")}/api/public/otel/v1/traces`
   return {
     generation(g) {
-      const traceId = newId()
-      const timestamp = g.endTime.toISOString()
-      const input = o.captureContent ? g.input : HIDDEN
-      const output = o.captureContent ? g.output : HIDDEN
-      const batch = [
-        { id: newId(), type: "trace-create", timestamp, body: { id: traceId, name: g.name, input, output } },
-        {
-          id: newId(),
-          type: "generation-create",
-          timestamp,
-          body: {
-            id: newId(),
-            traceId,
-            name: g.name,
-            model: g.model,
-            startTime: g.startTime.toISOString(),
-            endTime: timestamp,
-            input,
-            output,
-            level: g.level,
-            statusMessage: g.statusMessage,
-            usageDetails: g.usage && { input: g.usage.input, output: g.usage.output },
-            costDetails: g.usage?.totalCost === undefined ? undefined : { total: g.usage.totalCost },
+      const traceId = crypto.randomUUID().replaceAll("-", "")
+      const attributes: Record<string, string> = {
+        "langfuse.trace.name": g.name,
+        "langfuse.environment": o.environment,
+        "langfuse.observation.type": "generation",
+        "langfuse.observation.model.name": g.model,
+        "langfuse.observation.level": g.level,
+        "langfuse.observation.input": o.captureContent ? JSON.stringify(g.input) : HIDDEN,
+        "langfuse.observation.output": o.captureContent ? g.output : HIDDEN,
+      }
+      if (g.statusMessage) attributes["langfuse.observation.status_message"] = g.statusMessage
+      if (g.usage)
+        attributes["langfuse.observation.usage_details"] = JSON.stringify({
+          input: g.usage.input,
+          output: g.usage.output,
+        })
+      if (g.usage?.totalCost !== undefined)
+        attributes["langfuse.observation.cost_details"] = JSON.stringify({ total: g.usage.totalCost })
+      const payload = {
+        resourceSpans: [
+          {
+            resource: { attributes: [{ key: "service.name", value: { stringValue: "vynance-api" } }] },
+            scopeSpans: [
+              {
+                scope: { name: "vynance.llm" },
+                spans: [
+                  {
+                    traceId,
+                    spanId: crypto.randomUUID().replaceAll("-", "").slice(0, 16),
+                    name: g.name,
+                    kind: 3,
+                    startTimeUnixNano: (BigInt(g.startTime.getTime()) * 1_000_000n).toString(),
+                    endTimeUnixNano: (BigInt(g.endTime.getTime()) * 1_000_000n).toString(),
+                    attributes: Object.entries(attributes).map(([key, stringValue]) => ({
+                      key,
+                      value: { stringValue },
+                    })),
+                    status: { code: g.level === "ERROR" ? 2 : 1 },
+                  },
+                ],
+              },
+            ],
           },
-        },
-      ]
+        ],
+      }
       send(url, {
         method: "POST",
-        headers: { authorization: auth, "content-type": "application/json" },
-        body: JSON.stringify({ batch }),
+        headers: { authorization: auth, "content-type": "application/json", "x-langfuse-ingestion-version": "4" },
+        body: JSON.stringify(payload),
       })
         .then((r) => {
           if (!r.ok) logger.warn("langfuse menolak", { status: r.status })

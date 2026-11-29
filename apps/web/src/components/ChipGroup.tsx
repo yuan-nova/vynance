@@ -36,7 +36,9 @@ export function ChipGroup<T extends string>({ label, options, value, onChange }:
             type="button"
             role="radio"
             aria-checked={o.value === value}
-            tabIndex={o.value === value ? 0 : -1}
+            tabIndex={
+              o.value === value || (!options.some((option) => option.value === value) && o === options[0]) ? 0 : -1
+            }
             className={`chip${o.value === value ? " chip-on" : ""}`}
             onClick={() => onChange(o.value)}
           >

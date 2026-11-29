@@ -34,7 +34,7 @@ export function RealizeForm({
   // Rencana bulan lalu yang terlewat memakai tanggal rencananya; bulan ini memakai hari ini bila sudah lewat.
   const [txDate, setTxDate] = useState(item.dueDate < today && item.period === today.slice(0, 7) ? today : item.dueDate)
   const [walletId, setWalletId] = useState(item.walletId ?? defaultWalletId ?? wallets[0]?.id ?? "")
-  const [categoryId, setCategoryId] = useState(item.categoryId ?? defaultCategoryId ?? categories[0]?.id ?? "")
+  const [categoryId, setCategoryId] = useState<string | null>(item.categoryId ?? defaultCategoryId)
   const [note, setNote] = useState("")
   const [amountError, setAmountError] = useState<string>()
 
@@ -80,8 +80,8 @@ export function RealizeForm({
       <ChipGroup
         label="Kategori"
         options={categories.map((c) => ({ value: c.id, label: c.name }))}
-        value={categoryId}
-        onChange={setCategoryId}
+        value={categoryId ?? ""}
+        onChange={(id) => setCategoryId(id === categoryId ? null : id)}
       />
       <TextField
         label="Catatan (opsional)"

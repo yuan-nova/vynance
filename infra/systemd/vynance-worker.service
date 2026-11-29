@@ -1,0 +1,24 @@
+[Unit]
+Description=Vynance scheduled maintenance
+After=network-online.target mysql.service
+Wants=network-online.target
+Requires=mysql.service
+
+[Service]
+Type=simple
+User=vynance
+Group=vynance
+WorkingDirectory=/opt/vynance
+Environment=NODE_ENV=production
+ExecStart=/usr/local/bin/bun --env-file=/opt/vynance/.env apps/worker/src/index.ts
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

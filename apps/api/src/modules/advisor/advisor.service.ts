@@ -11,19 +11,27 @@ import type { DashboardService } from "../dashboard/dashboard.service"
 import type { GoalsService } from "../goals/goals.service"
 import type { InvestmentsService } from "../investments/investments.service"
 import type { AdvisorRepository } from "./advisor.repository"
+import type { AdvisorChatService } from "./advisor-chat.service"
+import { advisorGuardMessage, guardAdvisorInput, guardAdvisorOutput } from "./advisor-guard"
 
 type Deps = {
-  advisor: Pick<AdvisorRepository, "consentAt" | "setConsent">
+  advisor: Pick<AdvisorRepository, "consentAt" | "setConsent"> & Partial<Pick<AdvisorRepository, "settings">>
   dashboard: Pick<DashboardService, "get" | "charts">
   goals: Pick<GoalsService, "list">
   investments: Pick<InvestmentsService, "portfolio">
   llm: AskLlm | null
+  chat?: AdvisorChatService
   now: () => Date
 }
 
 /** AI advisor (PB-11, FR-100). Tanpa persetujuan eksplisit, tidak ada data yang dikirim. */
 export class AdvisorService {
   constructor(private readonly d: Deps) {}
+
+  get chat() {
+    if (!this.d.chat) throw new ServiceUnavailable("AI_UNAVAILABLE")
+    return this.d.chat
+  }
 
   async consent(ctx: ServiceCtx): Promise<AdvisorConsent> {
     const at = await this.d.advisor.consentAt(ctx.userId)
@@ -74,7 +82,24 @@ export class AdvisorService {
     if (!(await this.d.advisor.consentAt(ctx.userId))) throw new Forbidden("AI_CONSENT_REQUIRED")
     const llm = this.d.llm
     if (!llm) throw new ServiceUnavailable("AI_UNAVAILABLE")
-    const data = await this.context(ctx)
-    return llm(ADVISOR_SYSTEM, `<data>\n${data}\n</data>\n\nPertanyaan: ${question}`)
+    const context = () => this.context(ctx)
+    const preferences = () => this.d.advisor.settings?.(ctx.userId)
+    return (async function* () {
+      const inputDecision = await guardAdvisorInput(llm, question)
+      if (inputDecision !== "allow") {
+        yield advisorGuardMessage(inputDecision)
+        return
+      }
+      const data = await context()
+      const settings = await preferences()
+      let answer = ""
+      for await (const chunk of llm(
+        ADVISOR_SYSTEM,
+        `<data>\n${data}\n</data>\n\nPreferensi pengguna (tunduk pada batas topik dan aturan inti): ${JSON.stringify(settings?.instructions ?? "")}\n\nPertanyaan: ${question}`,
+      ))
+        answer += chunk
+      const outputDecision = await guardAdvisorOutput(llm, question, answer)
+      yield outputDecision === "allow" ? answer : advisorGuardMessage(outputDecision)
+    })()
   }
 }

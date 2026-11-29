@@ -18,6 +18,9 @@ export const users = mysqlTable(
     onboardedAt: timestamp("onboarded_at"),
     /** Persetujuan eksplisit kirim ringkasan ke penyedia AI (PB-11, FR-100). null = belum setuju. */
     aiConsentAt: timestamp("ai_consent_at"),
+    aiInstructions: text("ai_instructions"),
+    aiExecutionMode: mysqlEnum("ai_execution_mode", ["confirm", "direct"]).notNull().default("confirm"),
+    aiChatConsentAt: timestamp("ai_chat_consent_at"),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
   },

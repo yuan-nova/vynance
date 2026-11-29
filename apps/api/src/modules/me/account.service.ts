@@ -7,7 +7,7 @@ import type { MeRepository } from "./me.repository"
 
 type Repos = { account: AccountRepository; me: MeRepository }
 type Deps = {
-  account: Pick<AccountRepository, "memberBooks" | "otherMemberCounts" | "transactionCounts" | "bookData">
+  account: Pick<AccountRepository, "memberBooks" | "otherMemberCounts" | "transactionCounts" | "bookData" | "chatData">
   me: Pick<MeRepository, "findById">
   uow: Pick<UnitOfWork<Repos>, "withTransaction">
   now: () => Date
@@ -42,7 +42,8 @@ export class AccountService {
   async exportJson(ctx: UserCtx): Promise<string> {
     const me = await this.d.me.findById(ctx.userId)
     const { books } = await this.collect(ctx)
-    return JSON.stringify({ exportedAt: this.d.now().toISOString(), profile: me, books }, jsonSafe, 2)
+    const chat = await this.d.account.chatData(ctx.userId)
+    return JSON.stringify({ exportedAt: this.d.now().toISOString(), profile: me, books, chat }, jsonSafe, 2)
   }
 
   /** CSV transaksi semua buku (satu baris per transaksi), nama rekening/kategori sudah dibaca. */

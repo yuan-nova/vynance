@@ -562,6 +562,12 @@ Format kode: indentasi 2 spasi, lebar baris 120, kutip ganda, tanpa titik koma k
 | `process.env` hanya di `config/env.ts` | §11 | Biome `noProcessEnv` |
 | Tanpa `sql.raw()` | §11 | plugin `no-sql-raw.grit` |
 
+### Pemeriksaan potensi duplikasi type (warning)
+
+`bun run lint:types` dijalankan sebelum pemeriksaan lain pada `bun run lint`, dan lewat hook pre-commit untuk perubahan TypeScript. Pemeriksa melaporkan deklarasi object type/interface tingkat file dengan struktur identik di file berbeda, termasuk jika urutan field berbeda. Warning tidak menggagalkan lint atau commit; reviewer menentukan apakah deklarasi tersebut mewakili kontrak yang sama dan perlu disatukan.
+
+Props komponen, test, deklarasi `.d.ts`, folder migrasi Drizzle, serta keluaran build/generate dilewati. Pemeriksaan ini membandingkan sintaks, bukan hasil resolusi tipe TypeScript: alias, tipe generik, tipe kalkulasi, dan interface dengan inheritance tidak dibandingkan. Referensi bernama yang sama dapat berasal dari modul berbeda, sehingga temuan tetap perlu diperiksa. Tidak adanya warning bukan bukti bahwa tidak ada duplikasi.
+
 ### 13.4 Yang **tidak** bisa diperiksa alat
 
 Aturan berikut tetap diperiksa di review (checklist §12 dan skill `pr-code-review`).

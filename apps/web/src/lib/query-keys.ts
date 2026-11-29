@@ -1,5 +1,6 @@
 // Satu-satunya tempat membuat query key (CODING-GUIDELINES §7.2 butir 2).
 export const qk = {
+  advisorSettings: () => ["advisor-settings"] as const,
   health: () => ["health"] as const,
   me: () => ["me"] as const,
   deletionPreview: () => ["me", "deletion-preview"] as const,
@@ -19,6 +20,7 @@ export const qk = {
   payslips: (bookId: string) => ["book", bookId, "payslips"] as const,
   zakat: (bookId: string) => ["book", bookId, "zakat"] as const,
   advisorConsent: (bookId: string) => ["book", bookId, "advisor-consent"] as const,
+  advisorFile: (bookId: string, id: string | undefined) => ["book", bookId, "advisor-file", id] as const,
   advisorContext: (bookId: string) => ["book", bookId, "advisor-context"] as const,
   zakatSummary: (bookId: string, goldPrice: string) => ["book", bookId, "zakat", goldPrice] as const,
   subscriptions: (bookId: string) => ["book", bookId, "subscriptions"] as const,

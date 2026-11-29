@@ -40,7 +40,7 @@ export const realizePlannedSchema = z
     amount: moneySchema.refine((v) => v >= 0n, "Nominal tidak boleh minus"),
     txDate: dateOnlySchema,
     walletId: ulid,
-    categoryId: ulid,
+    categoryId: ulid.nullable().default(null),
     note: z.string().trim().max(200, "Catatan maksimal 200 karakter").optional(),
   })
   .strict()

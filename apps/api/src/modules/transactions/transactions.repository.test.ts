@@ -112,6 +112,18 @@ describe("catat transaksi", () => {
     expect(list.summary.cash).toBe(String(1_000_000 - 287_500))
   })
 
+  test("pemasukan dan pengeluaran boleh tanpa kategori", async () => {
+    const before = await dataOf<WalletList>(await app(U).request(`/api/v1/books/${bookId}/wallets`))
+    const balance = BigInt(before.wallets.find((w) => w.id === bank)?.balance ?? "0")
+    for (const type of ["income", "expense"] as const) {
+      const res = await post(U, { type, amount: "100", txDate: "2026-11-26", walletId: bank, categoryId: null })
+      expect(res.status).toBe(201)
+      expect((await dataOf<Transaction>(res)).categoryId).toBeNull()
+    }
+    const after = await dataOf<WalletList>(await app(U).request(`/api/v1/books/${bookId}/wallets`))
+    expect(BigInt(after.wallets.find((w) => w.id === bank)?.balance ?? "0")).toBe(balance)
+  })
+
   test("rekening dan kategori buku lain ditolak", async () => {
     const r1 = await post(U, {
       type: "expense",
