@@ -130,7 +130,7 @@ export function SettingsPage() {
                 </span>
               </a>
             </div>
-            <Button variant="ghost" full icon="trash" onClick={() => setDeleting(true)}>
+            <Button variant="danger" full icon="trash" onClick={() => setDeleting(true)}>
               {t("settings.deleteAccount")}
             </Button>
           </section>

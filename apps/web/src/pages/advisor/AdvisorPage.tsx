@@ -315,6 +315,7 @@ function AdvisorChat({ bookId, bookName }: { bookId: string; bookName: string })
             />
             {agreed ? (
               <IconButton
+                tone="danger"
                 icon="trash"
                 label="Hapus riwayat percakapan"
                 disabled={busy || !turns.length}
@@ -503,6 +504,7 @@ function AdvisorChat({ bookId, bookName }: { bookId: string; bookName: string })
                       <small>Preview</small>
                     </button>
                     <IconButton
+                      tone="danger"
                       icon="close"
                       label={`Hapus lampiran ${file.name}`}
                       disabled={busy}

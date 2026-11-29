@@ -12,6 +12,8 @@ type ListRowProps = {
   meta?: string
   onClick?: () => void
   ariaLabel?: string
+  actionIcon?: IconName
+  actionTone?: "default" | "danger"
 }
 
 /** Baris daftar 64 px: tile ikon 40, judul 14/700, sub 12/500, nominal kanan (DS-DATA-01). Seluruh baris satu target. */
@@ -25,6 +27,8 @@ export function ListRow({
   meta,
   onClick,
   ariaLabel,
+  actionIcon,
+  actionTone = "default",
 }: ListRowProps) {
   const content = (
     <>
@@ -42,6 +46,9 @@ export function ListRow({
         {trailing}
         {meta ? <span className="row-meta">{meta}</span> : null}
       </span>
+      {actionIcon ? (
+        <Icon name={actionIcon} size={18} className={actionTone === "danger" ? "action-danger" : undefined} />
+      ) : null}
     </>
   )
   if (!onClick) return <div className="row">{content}</div>

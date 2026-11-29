@@ -102,7 +102,7 @@ export function GoalForm({ initial, pending, onSubmit, onDelete }: GoalFormProps
           Simpan
         </Button>
         {onDelete ? (
-          <Button variant="ghost" full icon="trash" onClick={onDelete}>
+          <Button variant="danger" full icon="trash" onClick={onDelete}>
             Hapus target
           </Button>
         ) : null}

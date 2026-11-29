@@ -16,7 +16,7 @@ export function ReminderOffsets({ value, onChange }: Props) {
           <button
             key={v}
             type="button"
-            className="chip chip-on"
+            className="chip chip-danger"
             aria-label={`Hapus pengingat ${v} menit sebelumnya`}
             onClick={() => onChange(value.filter((x) => x !== v))}
           >

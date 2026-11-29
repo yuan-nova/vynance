@@ -93,7 +93,7 @@ export function WalletForm({ initial, pending, submitLabel, onSubmit, onDelete }
           {submitLabel}
         </Button>
         {onDelete ? (
-          <Button variant="ghost" full icon="trash" onClick={onDelete}>
+          <Button variant="danger" full icon="trash" onClick={onDelete}>
             Hapus rekening
           </Button>
         ) : null}

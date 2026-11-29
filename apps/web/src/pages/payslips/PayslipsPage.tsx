@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { formatMonth, type Payslip } from "@vynance/shared"
 import { useState } from "react"
 import { Button, IconButton } from "@/components/Button"
+import { Icon } from "@/components/Icon"
 import { Money } from "@/components/Money"
 import { Sheet } from "@/components/Sheet"
 import { EmptyState, ErrorState, Skeleton } from "@/components/States"
@@ -106,6 +107,7 @@ export function PayslipsPage() {
                     <span className="row-title">{formatMonth(s.period)}</span>
                     <Change bp={s.changeBp} />
                     <Money value={BigInt(s.net)} />
+                    <Icon name="trash" size={18} className="action-danger" />
                   </span>
                   <span className="payslip-bar" aria-hidden="true">
                     <span

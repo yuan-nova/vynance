@@ -5,6 +5,7 @@ import { Button } from "@/components/Button"
 import { Money } from "@/components/Money"
 import { MoneyInput } from "@/components/MoneyInput"
 import { Pill } from "@/components/Pill"
+import { Select } from "@/components/Select"
 import { Sheet } from "@/components/Sheet"
 import { ErrorState, Skeleton } from "@/components/States"
 import { TextField } from "@/components/TextField"
@@ -223,16 +224,13 @@ export function ZakatPage() {
         }
       >
         <MoneyInput label="Jumlah" value={amount} onChange={setAmount} large />
-        <label className="field">
-          <span className="field-label">Dari rekening</span>
-          <select className="field-input" value={chosenWallet} onChange={(e) => setWalletId(e.target.value)}>
-            {activeWallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select label="Dari rekening" value={chosenWallet} onChange={(e) => setWalletId(e.target.value)}>
+          {activeWallets.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.name}
+            </option>
+          ))}
+        </Select>
         <TextField label="Tanggal" type="date" value={txDate} onChange={(e) => setTxDate(e.target.value)} />
       </Sheet>
     </>

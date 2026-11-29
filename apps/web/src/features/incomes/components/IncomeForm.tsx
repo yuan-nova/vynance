@@ -80,7 +80,7 @@ export function IncomeForm({ initial, pending, onSubmit, onDelete }: IncomeFormP
           Simpan
         </Button>
         {onDelete ? (
-          <Button variant="ghost" full icon="trash" onClick={onDelete}>
+          <Button variant="danger" full icon="trash" onClick={onDelete}>
             Hapus sumber
           </Button>
         ) : null}

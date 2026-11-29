@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { Icon } from "./Icon"
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> & {
-  variant?: "primary" | "soft" | "ghost" | "dark" | "destructive"
+  variant?: "primary" | "soft" | "ghost" | "dark" | "danger" | "destructive"
   loading?: boolean
   full?: boolean
   icon?: IconName
@@ -38,12 +38,19 @@ export function Button({
 type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children"> & {
   icon: IconName
   label: string
+  tone?: "default" | "danger"
 }
 
 /** Tombol ikon 44 × 44 dengan nama aksesibel wajib (DS-ACTION-02, DS-TOUCH-01). */
-export function IconButton({ icon, label, type = "button", ...rest }: IconButtonProps) {
+export function IconButton({ icon, label, type = "button", tone = "default", ...rest }: IconButtonProps) {
   return (
-    <button {...rest} type={type} className="icon-btn" aria-label={label} title={label}>
+    <button
+      {...rest}
+      type={type}
+      className={`icon-btn${tone === "danger" ? " icon-btn-danger" : ""}`}
+      aria-label={label}
+      title={label}
+    >
       <Icon name={icon} />
     </button>
   )

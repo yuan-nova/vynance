@@ -78,7 +78,7 @@ export function ChildForm({ initial, pending, onSubmit, onDelete }: ChildFormPro
           Simpan
         </Button>
         {onDelete ? (
-          <Button variant="ghost" full icon="trash" onClick={onDelete}>
+          <Button variant="danger" full icon="trash" onClick={onDelete}>
             Hapus anak
           </Button>
         ) : null}

@@ -186,6 +186,7 @@ DILARANG menaruh aksi utama (Simpan, Tambah, Bayar) **hanya** di pojok kanan ata
 | `ghost` | Batal, Kembali, Lewati |
 | `dark` (INK) | Masuk dengan penyedia luar (Google, email) di layar Masuk |
 | `destructive` | Hanya tombol konfirmasi di sheet konfirmasi hapus |
+| `danger` | Semua aksi hapus sebelum konfirmasi atau yang dapat diurungkan: teks/ikon merah, latar transparan. Tombol ikon memakai `tone="danger"`; chip penghapus memakai `chip-danger`. |
 | link teks | Aksi di dalam kalimat atau section head ("Lihat semua") |
 
 DILARANG membuat varian ad hoc lewat class (misalnya `ghost` + warna merah).

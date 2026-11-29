@@ -97,7 +97,7 @@ export function AssetForm({ initial, types, pending, onSubmit, onDelete }: Asset
           Simpan
         </Button>
         {onDelete ? (
-          <Button variant="ghost" full icon="trash" onClick={onDelete}>
+          <Button variant="danger" full icon="trash" onClick={onDelete}>
             Hapus aset
           </Button>
         ) : null}

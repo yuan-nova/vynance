@@ -258,6 +258,13 @@ p {
   background: transparent;
   color: var(--ink);
 }
+.btn-danger {
+  background: transparent;
+  color: var(--exp);
+}
+.btn-danger:active:not(:disabled) {
+  background: var(--exp-s);
+}
 
 .btn-dark {
   background: var(--ink);
@@ -283,6 +290,13 @@ p {
 
 .icon-btn:active {
   background: var(--surf2);
+}
+.icon-btn-danger,
+.action-danger {
+  color: var(--exp);
+}
+.icon-btn-danger:active {
+  background: var(--exp-s);
 }
 
 .spinner {
@@ -324,19 +338,43 @@ p {
   scroll-margin: 120px;
 }
 
-select.field-input {
+.field-select {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.field-select .field-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   appearance: none;
-  padding-right: 42px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23565f5b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
-  background-size: 16px;
+  -webkit-appearance: none;
+  padding-inline: 14px 52px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.field-select > svg {
+  position: absolute;
+  inset-inline-end: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.field-select:has(select:disabled) > svg {
+  opacity: 0.55;
 }
 
 @media (forced-colors: active) {
-  select.field-input {
+  .field-select .field-input {
     appearance: auto;
-    background-image: none;
+    padding-inline-end: 14px;
+  }
+  .field-select > svg {
+    display: none;
   }
 }
 
@@ -953,6 +991,11 @@ select.field-input {
   border-color: var(--pri);
   background: var(--pri-s);
   color: var(--pri);
+}
+.chip-danger {
+  border-color: var(--exp);
+  background: var(--exp-s);
+  color: var(--exp);
 }
 
 .bar {

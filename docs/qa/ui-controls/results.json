@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "widths": [
+    320,
+    390
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "checks": [
+    "native select changes values",
+    "long option text retains 52px arrow space",
+    "arrow is inset 16px",
+    "48px input height",
+    "high contrast native arrow fallback",
+    "red delete sheet/bulk/chips/account"
+  ],
+  "errors": []
+}

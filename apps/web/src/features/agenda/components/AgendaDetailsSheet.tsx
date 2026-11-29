@@ -102,7 +102,7 @@ export function AgendaDetailsSheet({
             {onEdit ? (
               <Button
                 full
-                variant="ghost"
+                variant="danger"
                 icon="trash"
                 loading={mutations.remove.isPending}
                 onClick={() =>

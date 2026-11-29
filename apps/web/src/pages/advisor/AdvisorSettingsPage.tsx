@@ -6,6 +6,7 @@ import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { Button } from "@/components/Button"
 import { ChipGroup } from "@/components/ChipGroup"
+import { Select } from "@/components/Select"
 import { ErrorState, Skeleton } from "@/components/States"
 import { TopBar } from "@/components/TopBar"
 import { useAdvisorSettings, useImportAdvisorInstructions, useSaveAdvisorSettings } from "@/features/advisor"
@@ -152,20 +153,17 @@ function AdvisorPreferences({ bookId }: { bookId: string }) {
             Atur cara analisis, asumsi, dan preferensi perhitungan. Asisten tetap membahas aplikasi dan keuangan serta
             mengikuti izin aksesmu.
           </p>
-          <label className="field">
-            <span className="field-label">Eksekusi semua aksi asisten</span>
-            <select
-              className="field-input"
-              value={value.executionMode}
-              disabled={busy}
-              onChange={(event) =>
-                setDraft({ ...value, executionMode: event.target.value === "direct" ? "direct" : "confirm" })
-              }
-            >
-              <option value="confirm">Konfirmasi dahulu</option>
-              <option value="direct">Langsung jalankan</option>
-            </select>
-          </label>
+          <Select
+            label="Eksekusi semua aksi asisten"
+            value={value.executionMode}
+            disabled={busy}
+            onChange={(event) =>
+              setDraft({ ...value, executionMode: event.target.value === "direct" ? "direct" : "confirm" })
+            }
+          >
+            <option value="confirm">Konfirmasi dahulu</option>
+            <option value="direct">Langsung jalankan</option>
+          </Select>
           <p className="row-sub">
             {value.executionMode === "direct"
               ? "Permintaan perubahan yang jelas dan lengkap langsung dijalankan, termasuk penghapusan yang kamu minta. Jika ada rincian wajib yang belum jelas, asisten akan bertanya. Gambar tanpa perintah hanya diringkas."

@@ -125,7 +125,7 @@ export function TransactionDetailPage() {
             <Button variant="soft" full icon="edit" onClick={() => setEditing(true)}>
               Ubah
             </Button>
-            <Button variant="ghost" full icon="trash" loading={remove.isPending} onClick={del}>
+            <Button variant="danger" full icon="trash" loading={remove.isPending} onClick={del}>
               Hapus transaksi
             </Button>
           </div>

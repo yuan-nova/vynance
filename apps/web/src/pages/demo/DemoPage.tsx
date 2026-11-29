@@ -83,6 +83,8 @@ export function DemoPage() {
                   subtitle={`${r.categoryName} · ${formatDateShort(r.txDate)}`}
                   trailing={<Money value={BigInt(r.amount)} sign={r.type} />}
                   ariaLabel={`Hapus ${r.note ?? r.categoryName}`}
+                  actionIcon="trash"
+                  actionTone="danger"
                   onClick={() => setRemove(r.id)}
                 />
               ))}

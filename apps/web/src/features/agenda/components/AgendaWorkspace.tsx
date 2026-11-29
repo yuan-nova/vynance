@@ -288,7 +288,7 @@ export function AgendaWorkspace({
               Batal
             </Button>
             <Button
-              variant="ghost"
+              variant="danger"
               icon="trash"
               disabled={!ids.length || mutations.bulk.isPending}
               onClick={() => bulk("delete")}

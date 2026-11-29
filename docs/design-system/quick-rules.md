@@ -55,6 +55,7 @@ Cara pakai:
 | Batal, Kembali, Lewati | `ghost` |
 | Masuk dengan Google/email | `dark` |
 | Konfirmasi hapus tak terpulihkan | `destructive` (hanya di sheet konfirmasi) |
+| Aksi hapus yang dapat diurungkan / membuka konfirmasi | `danger`; tombol ikon `tone="danger"`, chip penghapus `chip-danger` |
 | Aksi di kalimat / section head ("Lihat semua") | link teks |
 
 Ikon atau label? Jawab berurutan:

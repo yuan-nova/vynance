@@ -2,6 +2,7 @@ import { dateOnlyOf, parseScanText, receiptNeedsRupiah, type ScanCommitInput } f
 import { useState } from "react"
 import { Button } from "@/components/Button"
 import { Money } from "@/components/Money"
+import { Select } from "@/components/Select"
 import { useAdvisorConsent, useReadAdvisorImage, useSaveConsent } from "@/features/advisor"
 import { useCategories } from "@/features/categories"
 import { useWallets } from "@/features/wallets"
@@ -170,16 +171,13 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
         <summary>Teks hasil pembacaan</summary>
         <p className="body scan-extracted-text">{text}</p>
       </details>
-      <label className="field">
-        <span className="field-label">Rekening</span>
-        <select className="field-input" value={wallet} onChange={(e) => setWalletId(e.target.value)}>
-          {active.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select label="Rekening" value={wallet} onChange={(e) => setWalletId(e.target.value)}>
+        {active.map((w) => (
+          <option key={w.id} value={w.id}>
+            {w.name}
+          </option>
+        ))}
+      </Select>
       <ul className="plain-list scan-rows">
         {rows.map((r, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: baris hasil scan tidak punya id dan urutannya tetap.
@@ -191,8 +189,7 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
             </label>
             <span className="row-sub">{r.txDate}</span>
             <div className="scan-row-fields">
-              <select
-                className="field-input"
+              <Select
                 aria-label={`Jenis baris ${i + 1}`}
                 value={r.type}
                 onChange={(e) => {
@@ -203,10 +200,9 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
                 <option value="expense">Uang keluar</option>
                 <option value="income">Uang masuk</option>
                 <option value="transfer">Transfer</option>
-              </select>
+              </Select>
               {r.type === "transfer" ? (
-                <select
-                  className="field-input"
+                <Select
                   aria-label={`Rekening tujuan baris ${i + 1}`}
                   value={r.toWalletId}
                   onChange={(e) => patch(i, { toWalletId: e.target.value })}
@@ -219,10 +215,9 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
                         {w.name}
                       </option>
                     ))}
-                </select>
+                </Select>
               ) : (
-                <select
-                  className="field-input"
+                <Select
                   aria-label={`Kategori baris ${i + 1}`}
                   value={r.categoryId}
                   onChange={(e) => patch(i, { categoryId: e.target.value })}
@@ -233,7 +228,7 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </div>
           </li>

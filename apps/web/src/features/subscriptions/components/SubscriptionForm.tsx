@@ -209,7 +209,7 @@ export function SubscriptionForm({
           Simpan
         </Button>
         {onDelete ? (
-          <Button variant="ghost" full icon="trash" onClick={onDelete}>
+          <Button variant="danger" full icon="trash" onClick={onDelete}>
             Hapus langganan
           </Button>
         ) : null}

@@ -308,6 +308,7 @@ export function PlanEditor({ bookId, plan, categories, investmentTypes, onConfli
                 }
               />
               <IconButton
+                tone="danger"
                 icon="trash"
                 label={`Hapus penghasilan ${inc.name || i + 1}`}
                 onClick={() => update((d) => ({ ...d, incomes: d.incomes.filter((x) => x.key !== inc.key) }))}

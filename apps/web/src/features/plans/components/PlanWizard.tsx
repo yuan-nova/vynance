@@ -199,6 +199,7 @@ export function PlanWizard({ bookId, plan, categories, onDone, onCancel }: PlanW
                   onChange={(amount) => setIncomes((l) => l.map((x) => (x.key === inc.key ? { ...x, amount } : x)))}
                 />
                 <IconButton
+                  tone="danger"
                   icon="trash"
                   label={`Hapus penghasilan ${inc.name || i + 1}`}
                   onClick={() => setIncomes((l) => l.filter((x) => x.key !== inc.key))}

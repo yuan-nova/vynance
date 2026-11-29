@@ -21,6 +21,7 @@ import {
   monthlyPlans,
   notificationDeliveries,
   notifications,
+  payslips,
   planAllocations,
   planIncomes,
   savingsGoals,
@@ -88,6 +89,7 @@ export async function cleanupUsers(userIds: string[]): Promise<void> {
     await testDb.delete(planAllocations).where(inArray(planAllocations.bookId, ids))
     await testDb.delete(planIncomes).where(inArray(planIncomes.bookId, ids))
     await testDb.delete(monthlyPlans).where(inArray(monthlyPlans.bookId, ids))
+    await testDb.delete(payslips).where(inArray(payslips.bookId, ids))
     await testDb.delete(transactions).where(inArray(transactions.bookId, ids))
     await testDb.delete(subscriptions).where(inArray(subscriptions.bookId, ids))
     await testDb.delete(assets).where(inArray(assets.bookId, ids))

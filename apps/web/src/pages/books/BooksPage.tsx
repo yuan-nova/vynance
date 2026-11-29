@@ -77,7 +77,7 @@ export function BooksPage() {
             <Button variant="soft" icon="edit" onClick={() => setSheet("rename")}>
               Ubah nama
             </Button>
-            <Button variant="ghost" icon="trash" onClick={() => setSheet("delete")}>
+            <Button variant="danger" icon="trash" onClick={() => setSheet("delete")}>
               Hapus buku
             </Button>
           </div>
