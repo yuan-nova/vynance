@@ -6,6 +6,7 @@ import {
   groupTransactionsByCategory,
   monthDateRange,
   monthOf,
+  monthSummary,
   type PlannedItem,
   planBudgets,
   type TxType,
@@ -14,7 +15,6 @@ import { useState } from "react"
 import { Button, IconButton } from "@/components/Button"
 import { ChipGroup } from "@/components/ChipGroup"
 import { Icon } from "@/components/Icon"
-import { Money } from "@/components/Money"
 import { Sheet } from "@/components/Sheet"
 import { EmptyState, ErrorState, NoMatchState, Skeleton } from "@/components/States"
 import { TextField } from "@/components/TextField"
@@ -25,6 +25,7 @@ import { PlannedSection, RealizeForm, usePlanned, useRealizePlanned } from "@/fe
 import { usePlan } from "@/features/plans"
 import {
   CategoryGroups,
+  MonthSummaryCards,
   TransactionList,
   transactionsCsvUrl,
   useTransactionList,
@@ -62,6 +63,8 @@ export function TransactionsPage() {
   }
   const list = useTransactionList(bookId, filter)
   const summary = useTransactionSummary(bookId, from, to)
+  const income = summary.data ? BigInt(summary.data.income) : null
+  const expense = summary.data ? BigInt(summary.data.expense) : null
   const wallets = useWallets(bookId)
   const [filterOpen, setFilterOpen] = useState(false)
   const currentMonth = monthOf(new Date())
@@ -149,16 +152,17 @@ export function TransactionsPage() {
           onClick={() => void navigate({ search: (s) => ({ ...s, bulan: addMonths(month, 1) }) })}
         />
       </div>
-      <section className="card summary-strip" aria-label="Ringkasan bulan">
-        <div>
-          <p className="row-sub">Masuk</p>
-          <Money value={summary.data ? BigInt(summary.data.income) : null} sign="income" tone="inc" />
-        </div>
-        <div>
-          <p className="row-sub">Keluar</p>
-          <Money value={summary.data ? BigInt(summary.data.expense) : null} sign="expense" tone="exp" />
-        </div>
-      </section>
+      <MonthSummaryCards
+        month={month}
+        income={income}
+        expense={expense}
+        summary={
+          income !== null && expense !== null && planned.data
+            ? monthSummary(income, expense, planned.data.items, month)
+            : null
+        }
+        spendingCap={plan.data ? (plan.data.spendingCap === null ? null : BigInt(plan.data.spendingCap)) : undefined}
+      />
       {!byCategory ? <PlannedSection items={plannedItems} currentMonth={currentMonth} onOpen={setRealizing} /> : null}
       <div className="chip-scroll">
         <ChipGroup
