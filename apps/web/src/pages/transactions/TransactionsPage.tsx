@@ -9,6 +9,7 @@ import {
   monthSummary,
   type PlannedItem,
   planBudgets,
+  planTotals,
   type TxType,
 } from "@vynance/shared"
 import { useState } from "react"
@@ -76,6 +77,17 @@ export function TransactionsPage() {
     ...(planned.data?.items ?? []),
   ]
   const plan = usePlan(bookId, month)
+  const expenseBudget = plan.data
+    ? planTotals(
+        plan.data.incomes.map((item) => ({ amount: BigInt(item.amount) })),
+        plan.data.spendingCap === null ? null : BigInt(plan.data.spendingCap),
+        plan.data.allocations.map((item) => ({
+          ...item,
+          amount: BigInt(item.amount),
+          carriedOver: BigInt(item.carriedOver),
+        })),
+      ).expenseAllocated
+    : null
   const expenseCats = useCategories(bookId, "expense")
   const incomeCats = useCategories(bookId, "income")
   const realize = useRealizePlanned(bookId)
@@ -162,6 +174,7 @@ export function TransactionsPage() {
             : null
         }
         spendingCap={plan.data ? (plan.data.spendingCap === null ? null : BigInt(plan.data.spendingCap)) : undefined}
+        expenseBudget={expenseBudget}
       />
       {!byCategory ? <PlannedSection items={plannedItems} currentMonth={currentMonth} onOpen={setRealizing} /> : null}
       <div className="chip-scroll">

@@ -2470,6 +2470,9 @@ p {
   padding-top: 8px;
   border-top: 1px solid var(--line);
 }
+.cap-budget-comparison .cap-summary-line {
+  flex-wrap: nowrap;
+}
 
 /* Conversational workspace: readable answers, distinct actions, persistent composer. */
 .chat-workspace {

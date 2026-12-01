@@ -10,10 +10,18 @@ type MonthSummaryCardsProps = {
   summary: MonthSummary | null
   /** undefined = anggaran belum termuat; null = plafon belum diisi. */
   spendingCap: bigint | null | undefined
+  expenseBudget: bigint | null
 }
 
 /** Ringkasan bulan: masuk/keluar/sisa (realisasi dan dengan rencana), lalu pemakaian plafon pengeluaran. */
-export function MonthSummaryCards({ month, income, expense, summary, spendingCap }: MonthSummaryCardsProps) {
+export function MonthSummaryCards({
+  month,
+  income,
+  expense,
+  summary,
+  spendingCap,
+  expenseBudget,
+}: MonthSummaryCardsProps) {
   return (
     <>
       <section className="card month-summary" aria-label="Ringkasan bulan">
@@ -33,6 +41,10 @@ export function MonthSummaryCards({ month, income, expense, summary, spendingCap
       {spendingCap === null || spendingCap === 0n ? (
         <section className="card cap-summary" aria-label="Plafon pengeluaran">
           <p className="row-title">Plafon pengeluaran belum diisi</p>
+          <div className="cap-summary-line row-sub">
+            <span>Total anggaran pengeluaran</span>
+            <Money value={expenseBudget} />
+          </div>
           <p className="row-sub">
             <Link to="/anggaran" search={{ bulan: month }}>
               Isi di Anggaran
@@ -41,7 +53,7 @@ export function MonthSummaryCards({ month, income, expense, summary, spendingCap
           </p>
         </section>
       ) : spendingCap !== undefined && expense !== null && summary ? (
-        <CapSummary cap={spendingCap} realized={expense} planned={summary.plannedExpense} />
+        <CapSummary cap={spendingCap} budget={expenseBudget} realized={expense} planned={summary.plannedExpense} />
       ) : null}
     </>
   )
@@ -71,7 +83,17 @@ function SummaryRow({ title, income, expense, balance }: SummaryRowProps) {
   )
 }
 
-function CapSummary({ cap, realized, planned }: { cap: bigint; realized: bigint; planned: bigint }) {
+function CapSummary({
+  cap,
+  budget,
+  realized,
+  planned,
+}: {
+  cap: bigint
+  budget: bigint | null
+  realized: bigint
+  planned: bigint
+}) {
   const total = realized + planned
   const percent = (v: bigint) => Number((v * 100n) / cap)
   // Bar berhenti di 100%; kelebihan dijelaskan lewat teks di bawahnya.
@@ -83,6 +105,27 @@ function CapSummary({ cap, realized, planned }: { cap: bigint; realized: bigint;
         <p className="row-title">Plafon pengeluaran</p>
         <Money value={cap} />
       </div>
+      {budget !== null ? (
+        <div className="cap-summary-rest cap-budget-comparison">
+          <div className="cap-summary-line row-sub">
+            <span>Total anggaran pengeluaran</span>
+            <Money value={budget} />
+          </div>
+          <p className="row-sub">{percent(budget)}% dari plafon</p>
+          <div className="cap-summary-line row-sub">
+            <span>
+              {budget > cap
+                ? "Anggaran melebihi plafon"
+                : budget === cap
+                  ? "Anggaran sesuai plafon"
+                  : "Plafon belum dialokasikan"}
+            </span>
+            {budget !== cap ? (
+              <Money value={budget > cap ? budget - cap : cap - budget} tone={budget > cap ? "exp" : "ink"} />
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       <div
         className="cat-progress"
         role="img"
