@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { savingsGoals } from "@vynance/db"
 import type { Goal, GoalList } from "@vynance/shared"
+import { eq } from "drizzle-orm"
 import {
   cleanupUsers,
   createTestBook,
@@ -53,7 +55,13 @@ describe("target tabungan (PB-07)", () => {
       }),
     )
     expect(res.status).toBe(201)
-    const g = await dataOf<Goal>(res)
+    const created = await dataOf<Goal>(res)
+    // Match the persisted fixture timestamp to the service's injected clock.
+    await testDb
+      .update(savingsGoals)
+      .set({ createdAt: new Date("2026-11-27T10:00:00Z") })
+      .where(eq(savingsGoals.id, created.id))
+    const g = await dataOf<Goal>(await app(U).request(url(`/${created.id}`)))
     expect(g.collected).toBe("28000000")
     expect(g.status).toBe("onTrack") // baru dibuat bulan ini
 
