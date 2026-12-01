@@ -48,6 +48,7 @@ export const qk = {
   transactionDetail: (bookId: string, id: string) => ["book", bookId, "transactions", "detail", id] as const,
   transactionSummary: (bookId: string, from: string, to: string) =>
     ["book", bookId, "transactions", "summary", from, to] as const,
+  archivedCategories: (bookId: string, kind: string) => ["book", bookId, "categories", kind, "archived"] as const,
   categories: (bookId: string, kind?: string) =>
     kind ? (["book", bookId, "categories", kind] as const) : (["book", bookId, "categories"] as const),
 }

@@ -85,6 +85,8 @@ type PlanEditorProps = {
   bookId: string
   plan: Plan
   categories: Category[]
+  /** Hanya untuk menamai alokasi lama yang kategorinya sudah diarsipkan. */
+  archivedCategories: Category[]
   investmentTypes: InvestmentType[]
   onConflict: () => void
 }
@@ -93,7 +95,14 @@ type PlanEditorProps = {
  * Rencana bulanan (PB-04): penghasilan, plafon, alokasi nominal/persen, sisa belum dialokasikan (BR-13).
  * Simpan otomatis 0,6 detik setelah berhenti mengetik. Draf form lokal; data server tetap di TanStack Query.
  */
-export function PlanEditor({ bookId, plan, categories, investmentTypes, onConflict }: PlanEditorProps) {
+export function PlanEditor({
+  bookId,
+  plan,
+  categories,
+  archivedCategories,
+  investmentTypes,
+  onConflict,
+}: PlanEditorProps) {
   const [draft, setDraft] = useState<Draft>(() => fromPlan(plan))
   const version = useRef(plan.version)
   const nextKey = useRef(plan.incomes.length)
@@ -215,6 +224,50 @@ export function PlanEditor({ bookId, plan, categories, investmentTypes, onConfli
       </div>
     )
   }
+
+  // Alokasi tersimpan yang targetnya tidak aktif lagi: masih dihitung di total, jadi harus terlihat dan bisa dihapus.
+  const inactiveRows = (kind: "expense" | "investment", active: readonly { id: string }[]) =>
+    Object.entries(draft[kind])
+      .filter(([id]) => !active.some((x) => x.id === id))
+      .map(([id, a]) => {
+        const name =
+          archivedCategories.find((c) => c.id === id)?.name ??
+          (kind === "expense" ? "Kategori tidak aktif" : "Jenis investasi tidak aktif")
+        return (
+          <div key={id} className="alloc-row alloc-head">
+            <div>
+              <p className="row-title">{name}</p>
+              <p className="row-sub">
+                Tidak aktif ·{" "}
+                <Money
+                  value={allocationAmount(
+                    {
+                      kind,
+                      mode: a.mode,
+                      amount: a.amount ?? 0n,
+                      percentBp: a.percentBp,
+                      carriedOver: carried.get(id) ?? 0n,
+                    },
+                    draft.spendingCap ?? 0n,
+                    totals.totalIncome,
+                  )}
+                />
+              </p>
+            </div>
+            <IconButton
+              tone="danger"
+              icon="trash"
+              label={`Hapus alokasi ${name}`}
+              onClick={() =>
+                update((d) => ({
+                  ...d,
+                  [kind]: Object.fromEntries(Object.entries(d[kind]).filter(([key]) => key !== id)),
+                }))
+              }
+            />
+          </div>
+        )
+      })
 
   return (
     <>
@@ -345,14 +398,20 @@ export function PlanEditor({ bookId, plan, categories, investmentTypes, onConfli
         <h2 id="plan-expense" className="h2">
           Alokasi pengeluaran
         </h2>
-        <div className="card">{categories.map((c) => allocRow("expense", c.id, c.name))}</div>
+        <div className="card">
+          {categories.map((c) => allocRow("expense", c.id, c.name))}
+          {inactiveRows("expense", categories)}
+        </div>
       </section>
 
       <section className="section" aria-labelledby="plan-invest">
         <h2 id="plan-invest" className="h2">
           Alokasi investasi
         </h2>
-        <div className="card">{investmentTypes.map((t) => allocRow("investment", t.id, t.name))}</div>
+        <div className="card">
+          {investmentTypes.map((t) => allocRow("investment", t.id, t.name))}
+          {inactiveRows("investment", investmentTypes)}
+        </div>
       </section>
     </>
   )

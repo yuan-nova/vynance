@@ -135,13 +135,14 @@ export class PlansService {
 
   /**
    * Simpan dokumen rencana utuh. Versi beda dengan DB → 409 PLAN_CONFLICT (tidak menimpa diam-diam).
-   * Kategori, jenis investasi, dan rekening wajib milik buku ini (TSD §6.3).
+   * Kategori, jenis investasi, dan rekening wajib milik buku ini (TSD §6.3). Target yang sudah tersimpan di
+   * rencana ini tetap diterima walau kemudian diarsipkan/dihapus, supaya bagian lain rencana bisa disimpan.
    */
   async put(ctx: ServiceCtx, month: string, input: PutPlanInput): Promise<Plan> {
     await this.d.uow.withTransaction(async (r) => {
-      await this.assertRefs(r, ctx.bookId, input)
       const current = await r.plans.findByMonth(ctx.bookId, month)
       if ((current?.version ?? 0) !== input.version) throw new BusinessError("PLAN_CONFLICT", undefined, 409)
+      await this.assertRefs(r, ctx.bookId, input, current?.allocations ?? [])
       let planId: string
       if (!current) {
         planId = this.d.newId()
@@ -293,11 +294,20 @@ export class PlansService {
     return this.get(ctx, month)
   }
 
-  private async assertRefs(r: Repos, bookId: string, input: PutPlanInput): Promise<void> {
-    const catIds = [...new Set(input.allocations.flatMap((a) => (a.kind === "expense" ? [a.categoryId] : [])))]
+  private async assertRefs(
+    r: Repos,
+    bookId: string,
+    input: PutPlanInput,
+    saved: readonly { categoryId: string | null; investmentTypeId: string | null }[],
+  ): Promise<void> {
+    const savedCats = new Set(saved.map((a) => a.categoryId))
+    const savedTypes = new Set(saved.map((a) => a.investmentTypeId))
+    const catIds = [...new Set(input.allocations.flatMap((a) => (a.kind === "expense" ? [a.categoryId] : [])))].filter(
+      (id) => !savedCats.has(id),
+    )
     const typeIds = [
       ...new Set(input.allocations.flatMap((a) => (a.kind === "investment" ? [a.investmentTypeId] : []))),
-    ]
+    ].filter((id) => !savedTypes.has(id))
     const cats = await r.categories.existActive(bookId, catIds)
     if (cats.length !== catIds.length || cats.some((c) => c.kind !== "expense")) {
       throw new BusinessError("CATEGORY_NOT_FOUND", "allocations")

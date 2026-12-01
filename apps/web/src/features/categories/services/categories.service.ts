@@ -19,6 +19,12 @@ export async function fetchCategories(bookId: string, kind?: CategoryKind): Prom
   return z.array(categorySchema).parse((await res.json()).data)
 }
 
+export async function fetchArchivedCategories(bookId: string, kind: CategoryKind): Promise<Category[]> {
+  const res = await c.$get({ param: { bookId }, query: { kind, archived: "only" } })
+  await ensureOk(res)
+  return z.array(categorySchema).parse((await res.json()).data)
+}
+
 export async function createCategory(bookId: string, input: CreateCategoryInput): Promise<Category> {
   const res = await c.$post({ param: { bookId }, json: { ...input, monthlyBudget: money(input.monthlyBudget) } })
   await ensureOk(res)

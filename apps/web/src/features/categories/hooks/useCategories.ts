@@ -4,6 +4,7 @@ import { qk } from "@/lib/query-keys"
 import {
   createCategory,
   deleteCategory,
+  fetchArchivedCategories,
   fetchCategories,
   reorderCategories,
   restoreCategory,
@@ -15,6 +16,14 @@ export const categoriesQueryOptions = (bookId: string, kind: CategoryKind) =>
 
 export function useCategories(bookId: string, kind: CategoryKind): UseQueryResult<Category[]> {
   return useQuery(categoriesQueryOptions(bookId, kind))
+}
+
+/** Kategori diarsipkan, untuk menamai data lama yang masih memakainya. */
+export function useArchivedCategories(bookId: string, kind: CategoryKind): UseQueryResult<Category[]> {
+  return useQuery({
+    queryKey: qk.archivedCategories(bookId, kind),
+    queryFn: () => fetchArchivedCategories(bookId, kind),
+  })
 }
 
 /** Kategori dipakai transaksi, anggaran, dan Beranda: invalidasi seluruh data buku. */

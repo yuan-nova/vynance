@@ -6,7 +6,7 @@ import { Sheet } from "@/components/Sheet"
 import { ErrorState, Skeleton } from "@/components/States"
 import { TopBar } from "@/components/TopBar"
 import { useActiveBook } from "@/features/books"
-import { useCategories } from "@/features/categories"
+import { useArchivedCategories, useCategories } from "@/features/categories"
 import { PlanEditor, useCarryOver, useCopyPreviousPlan, useInvestmentTypes, usePlan } from "@/features/plans"
 import { showSnackbar } from "@/lib/snackbar"
 
@@ -20,6 +20,7 @@ export function BudgetPage() {
   const bookId = useActiveBook()?.id ?? ""
   const plan = usePlan(bookId, month)
   const categories = useCategories(bookId, "expense")
+  const archived = useArchivedCategories(bookId, "expense")
   const types = useInvestmentTypes(bookId)
   const carry = useCarryOver(bookId, month)
   const copy = useCopyPreviousPlan(bookId, month)
@@ -149,6 +150,7 @@ export function BudgetPage() {
           bookId={bookId}
           plan={plan.data}
           categories={categories.data}
+          archivedCategories={archived.data ?? []}
           investmentTypes={types.data}
           onConflict={() => {
             void plan.refetch().then(() => setReload((n) => n + 1))

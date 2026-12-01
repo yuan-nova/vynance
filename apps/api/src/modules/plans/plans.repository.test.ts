@@ -117,6 +117,24 @@ describe("rencana bulanan (PB-04)", () => {
     expect((await dataOf<Plan>(await app(U).request(url("2026-12")))).version).toBe(0)
   })
 
+  test("kategori diarsipkan: alokasi tersimpan tetap diterima, alokasi baru ditolak", async () => {
+    const repo = new CategoriesRepository(testDb)
+    await repo.update(bookId, makan, { archivedAt: new Date() })
+    try {
+      const { version } = await dataOf<Plan>(await app(U).request(url()))
+      const saved = await app(U).request(url(), jsonRequest("PUT", { ...body(version), spendingCap: "15000000" }))
+      expect(saved.status).toBe(200)
+      const plan = await dataOf<Plan>(saved)
+      expect(plan.spendingCap).toBe("15000000")
+      expect(plan.allocations.some((a) => a.categoryId === makan)).toBe(true)
+
+      const fresh = await app(U).request(url("2027-01"), jsonRequest("PUT", body(0)))
+      expect(fresh.status).toBe(422)
+    } finally {
+      await repo.update(bookId, makan, { archivedAt: null })
+    }
+  })
+
   test("buku lain tidak bisa membaca rencana", async () => {
     expect((await app(V).request(url())).status).toBe(404)
   })
