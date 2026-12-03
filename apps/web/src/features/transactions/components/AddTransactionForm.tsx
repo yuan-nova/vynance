@@ -52,7 +52,7 @@ type AddTransactionFormProps = {
 }
 
 /**
- * Catat transaksi (design/04-add-transaction.svg, PB-02): tipe → jumlah → kategori → rekening → tanggal → catatan.
+ * Catat transaksi (design/04-add-transaction.svg, PB-02): tipe → jumlah → catatan → kategori → rekening → tanggal.
  * 6 kolom isian → bottom sheet (DS-SHEET-01). Satu tombol primer di bawah (DS-ACTION-01).
  */
 export function AddTransactionForm({ bookId, onSaved, initial }: AddTransactionFormProps) {
@@ -147,6 +147,14 @@ export function AddTransactionForm({ bookId, onSaved, initial }: AddTransactionF
         }}
       />
       <MoneyInput label="Jumlah" value={amount} onChange={setAmount} error={errors.amount} large autoFocus={!initial} />
+      <TextField
+        label="Catatan (opsional)"
+        value={note}
+        maxLength={200}
+        onChange={(e) => setNote(e.target.value)}
+        error={errors.note}
+        placeholder="Contoh: Indomaret"
+      />
 
       {isAsset ? (
         <div className="field">
@@ -226,14 +234,6 @@ export function AddTransactionForm({ bookId, onSaved, initial }: AddTransactionF
         max={today}
         onChange={(e) => e.target.value && setTxDate(e.target.value)}
         error={errors.txDate}
-      />
-      <TextField
-        label="Catatan (opsional)"
-        value={note}
-        maxLength={200}
-        onChange={(e) => setNote(e.target.value)}
-        error={errors.note}
-        placeholder="Contoh: Indomaret"
       />
       {errors.form ? (
         <p className="field-error" role="alert">
