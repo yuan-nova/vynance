@@ -32,6 +32,7 @@ export const ICON_PATHS = {
   out: "M7 17 17 7M7 7h10v10",
   transfer: "M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7",
   cal: "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
   close: "M18 6 6 18M6 6l12 12",
   check: "M20 6 9 17l-5-5",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",

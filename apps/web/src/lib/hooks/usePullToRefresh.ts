@@ -24,6 +24,8 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>): PullState {
       // Horizontal date/card rails own their gestures; a slight diagonal swipe
       // must not pull the whole dashboard down or trigger a refresh.
       if (e.target instanceof Element && e.target.closest("[data-horizontal-scroll]")) return
+      // Sheet/dialog punya guliran sendiri; tarikan di dalamnya bukan muat ulang halaman.
+      if (e.target instanceof Element && e.target.closest(".sheet-root, [role='dialog']")) return
       startY = e.touches[0]?.clientY ?? null
     }
     const onMove = (e: TouchEvent) => {

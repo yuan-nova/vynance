@@ -1,3 +1,4 @@
+import type { IconName } from "@vynance/shared"
 import { type InputHTMLAttributes, useId } from "react"
 import { Icon } from "./Icon"
 
@@ -5,6 +6,14 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | 
   label: string
   error?: string
   hint?: string
+}
+
+// Pemilih bawaan (tanggal/bulan/jam) memakai ikon sendiri dengan jarak tepi yang sama dengan Select.
+const PICKER_ICON: Record<string, IconName | undefined> = {
+  date: "cal",
+  month: "cal",
+  "datetime-local": "cal",
+  time: "clock",
 }
 
 /** Kolom isian 48 px, label di atas, font 16 px, error lewat aria-describedby (DS-FORM-01). */
@@ -26,10 +35,10 @@ export function TextField({ label, error, hint, autoFocus, ...rest }: TextFieldP
       <label htmlFor={id} className="field-label">
         {label}
       </label>
-      {rest.type === "date" || rest.type === "month" ? (
+      {PICKER_ICON[rest.type ?? ""] ? (
         <span className="field-date">
           {input}
-          <Icon name="cal" />
+          <Icon name={PICKER_ICON[rest.type ?? ""] ?? "cal"} />
         </span>
       ) : (
         input
