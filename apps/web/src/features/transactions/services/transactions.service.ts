@@ -86,16 +86,29 @@ export async function fetchCategoryUsage(bookId: string, kind: CategoryKind): Pr
   return categoryUsageSchema.parse((await res.json()).data)
 }
 
-type ListFilter = { type?: TxType; from?: string; to?: string; walletId?: string; q?: string }
+/** `includeExtra` = transaksi extra ikut tampil (bawaan: disembunyikan). */
+type ListFilter = { type?: TxType; from?: string; to?: string; walletId?: string; q?: string; includeExtra?: boolean }
 
 export async function fetchTransactions(bookId: string, filter: ListFilter, cursor?: string): Promise<TransactionPage> {
-  const res = await t.$get({ param: { bookId }, query: { ...filter, ...(cursor ? { cursor } : {}) } })
+  const { includeExtra, ...rest } = filter
+  const res = await t.$get({
+    param: { bookId },
+    query: { ...rest, ...(includeExtra ? { includeExtra: "true" } : {}), ...(cursor ? { cursor } : {}) },
+  })
   await ensureOk(res)
   return transactionPageSchema.parse(await res.json())
 }
 
-export async function fetchTransactionSummary(bookId: string, from: string, to: string): Promise<TransactionSummary> {
-  const res = await t.summary.$get({ param: { bookId }, query: { from, to } })
+export async function fetchTransactionSummary(
+  bookId: string,
+  from: string,
+  to: string,
+  includeExtra = false,
+): Promise<TransactionSummary> {
+  const res = await t.summary.$get({
+    param: { bookId },
+    query: { from, to, ...(includeExtra ? { includeExtra: "true" } : {}) },
+  })
   await ensureOk(res)
   return transactionSummarySchema.parse((await res.json()).data)
 }

@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/States"
 import { TopBar } from "@/components/TopBar"
 import { useActiveBook } from "@/features/books"
 import { PayslipForm, useDeletePayslip, usePayslips, useSavePayslip } from "@/features/payslips"
+import { useAddAction } from "@/lib/hooks/useAddAction"
 import { showSnackbar } from "@/lib/snackbar"
 
 type SheetState = { kind: "add" } | { kind: "delete"; slip: Payslip } | null
@@ -35,6 +36,7 @@ export function PayslipsPage() {
   const save = useSavePayslip(bookId)
   const remove = useDeletePayslip(bookId)
   const [sheet, setSheet] = useState<SheetState>(null)
+  useAddAction("Tambah slip gaji", () => setSheet({ kind: "add" }))
   const close = () => setSheet(null)
   const slips = query.data?.payslips ?? []
   const latest = slips.at(-1)

@@ -14,6 +14,7 @@ import {
 } from "@vynance/shared"
 import { useState } from "react"
 import { Button, IconButton } from "@/components/Button"
+import { CheckboxField } from "@/components/Checkbox"
 import { ChipGroup } from "@/components/ChipGroup"
 import { Icon } from "@/components/Icon"
 import { Sheet } from "@/components/Sheet"
@@ -61,9 +62,10 @@ export function TransactionsPage() {
     type: TYPE_MAP[search.jenis],
     walletId: search.rekening,
     q: search.cari || undefined,
+    includeExtra: search.extra || undefined,
   }
   const list = useTransactionList(bookId, filter)
-  const summary = useTransactionSummary(bookId, from, to)
+  const summary = useTransactionSummary(bookId, from, to, Boolean(search.extra))
   const income = summary.data ? BigInt(summary.data.income) : null
   const expense = summary.data ? BigInt(summary.data.expense) : null
   const wallets = useWallets(bookId)
@@ -114,8 +116,8 @@ export function TransactionsPage() {
         planned: plannedForGroups,
       })
     : []
-  const filtered = search.jenis !== "semua" || Boolean(search.rekening) || Boolean(search.cari)
-  const activeFilters = (search.rekening ? 1 : 0) + (search.cari ? 1 : 0)
+  const filtered = search.jenis !== "semua" || Boolean(search.rekening) || Boolean(search.cari) || Boolean(search.extra)
+  const activeFilters = (search.rekening ? 1 : 0) + (search.cari ? 1 : 0) + (search.extra ? 1 : 0)
   const reset = () => {
     setDraft("")
     void navigate({ search: { bulan: search.bulan, jenis: "semua", mode: search.mode } })
@@ -293,6 +295,12 @@ export function TransactionsPage() {
           ]}
           value={search.rekening ?? ""}
           onChange={(rekening) => void navigate({ search: (s) => ({ ...s, rekening: rekening || undefined }) })}
+        />
+        <CheckboxField
+          label="Sertakan transaksi extra"
+          hint="Transaksi extra ikut tampil dan dihitung di ringkasan."
+          checked={Boolean(search.extra)}
+          onChange={(extra) => void navigate({ search: (s) => ({ ...s, extra: extra || undefined }) })}
         />
       </Sheet>
     </>

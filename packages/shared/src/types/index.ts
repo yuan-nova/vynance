@@ -20,6 +20,9 @@ export type SnackbarItem = {
   durationMs: number
 }
 
+/** Aksi tombol Tambah di navigasi bawah yang didaftarkan halaman aktif. */
+export type AddAction = { label: string; run: () => void }
+
 /** Item antrean tulis offline (NFR-04). `input` sudah berbentuk JSON (amount string). */
 export type OutboxItem = {
   key: string

@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/States"
 import { TopBar } from "@/components/TopBar"
 import { useActiveBook } from "@/features/books"
 import { useCreateWallet, useWallets, WalletForm, WalletRow } from "@/features/wallets"
+import { useAddAction } from "@/lib/hooks/useAddAction"
 import { showSnackbar } from "@/lib/snackbar"
 
 type SheetState = { kind: "create" } | null
@@ -20,6 +21,7 @@ export function WalletsPage() {
   const query = useWallets(bookId)
   const create = useCreateWallet(bookId)
   const [sheet, setSheet] = useState<SheetState>(null)
+  useAddAction("Tambah rekening", () => setSheet({ kind: "create" }))
   const close = () => setSheet(null)
   const open = (id: string) => void navigate({ to: "/lainnya/rekening/$id", params: { id } })
 

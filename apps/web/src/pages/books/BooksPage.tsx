@@ -24,6 +24,7 @@ import {
 import { InvitePanel } from "@/features/invitations"
 import { ActivityList, MemberList, useActivities, useLeaveBook, useMembers, useRemoveMember } from "@/features/members"
 import { useBookSettings, useSaveBookSettings } from "@/features/notifications"
+import { useAddAction } from "@/lib/hooks/useAddAction"
 import { showSnackbar } from "@/lib/snackbar"
 
 /** Layar Buku (design/17-books.svg): buku aktif, buku lain, buat buku baru. Anggota & undangan di #25–#26. */
@@ -35,6 +36,7 @@ export function BooksPage() {
   const create = useCreateBook()
   const rename = useRenameBook(active?.id ?? "")
   const [sheet, setSheet] = useState<"create" | "rename" | "delete" | "invite" | "leave" | null>(null)
+  useAddAction("Buat buku baru", () => setSheet("create"))
   const [removing, setRemoving] = useState<Member | null>(null)
   const members = useMembers(active?.id ?? "")
   const activities = useActivities(active?.id ?? "")

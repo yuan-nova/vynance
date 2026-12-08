@@ -39,11 +39,12 @@ export class DashboardService {
 
   async get(ctx: ServiceCtx, month: string): Promise<Dashboard> {
     const { from, to } = monthDateRange(month)
+    // Transaksi extra hanya disembunyikan di layar Transaksi; Beranda tetap menghitungnya agar sama dengan Anggaran.
     const [wallets, plan, summary, recent, cats, score, investments] = await Promise.all([
       this.d.wallets.list(ctx),
       this.d.plans.get(ctx, month),
-      this.d.transactions.summary(ctx, from, to),
-      this.d.transactions.list(ctx, { limit: RECENT }),
+      this.d.transactions.summary(ctx, from, to, true),
+      this.d.transactions.list(ctx, { limit: RECENT, includeExtra: true }),
       this.d.categories.list(ctx, { kind: "expense" }),
       this.d.healthScore.get(ctx, month),
       this.d.investments.totalValue(ctx),
@@ -105,7 +106,9 @@ export class DashboardService {
     const cur = monthDateRange(month)
     const last = monthDateRange(prev)
     const [flows, byCur, byPrev, cats] = await Promise.all([
-      Promise.all(months.map((m) => this.d.transactions.summary(ctx, monthDateRange(m).from, monthDateRange(m).to))),
+      Promise.all(
+        months.map((m) => this.d.transactions.summary(ctx, monthDateRange(m).from, monthDateRange(m).to, true)),
+      ),
       this.d.transactions.expenseByCategory(ctx, cur.from, cur.to),
       this.d.transactions.expenseByCategory(ctx, last.from, last.to),
       this.d.categories.list(ctx, { kind: "expense" }),

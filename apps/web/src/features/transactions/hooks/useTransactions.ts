@@ -130,10 +130,15 @@ export function useTransactionList(bookId: string, filter: ListFilter) {
   })
 }
 
-export function useTransactionSummary(bookId: string, from: string, to: string): UseQueryResult<TransactionSummary> {
+export function useTransactionSummary(
+  bookId: string,
+  from: string,
+  to: string,
+  includeExtra = false,
+): UseQueryResult<TransactionSummary> {
   return useQuery({
-    queryKey: qk.transactionSummary(bookId, from, to),
-    queryFn: () => fetchTransactionSummary(bookId, from, to),
+    queryKey: qk.transactionSummary(bookId, from, to, includeExtra),
+    queryFn: () => fetchTransactionSummary(bookId, from, to, includeExtra),
   })
 }
 

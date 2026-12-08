@@ -106,6 +106,12 @@ export function TransactionDetailPage() {
                 )}
               </dd>
             </div>
+            {d.extra ? (
+              <div>
+                <dt>Transaksi extra</dt>
+                <dd>Ya, tidak dihitung di halaman Transaksi</dd>
+              </div>
+            ) : null}
             <div>
               <dt>Dicatat oleh</dt>
               <dd>

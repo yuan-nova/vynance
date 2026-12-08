@@ -6,8 +6,9 @@ import { Sheet } from "@/components/Sheet"
 import { ErrorState, Skeleton } from "@/components/States"
 import { TopBar } from "@/components/TopBar"
 import { useActiveBook } from "@/features/books"
-import { useArchivedCategories, useCategories } from "@/features/categories"
+import { CategoryForm, useArchivedCategories, useCategories, useCreateCategory } from "@/features/categories"
 import { PlanEditor, useCarryOver, useCopyPreviousPlan, useInvestmentTypes, usePlan } from "@/features/plans"
+import { useAddAction } from "@/lib/hooks/useAddAction"
 import { showSnackbar } from "@/lib/snackbar"
 
 const route = getRouteApi("/_tabs/anggaran")
@@ -26,6 +27,10 @@ export function BudgetPage() {
   const copy = useCopyPreviousPlan(bookId, month)
   const [actionsOpen, setActionsOpen] = useState(false)
   const [confirmCopy, setConfirmCopy] = useState(false)
+  // Tombol Tambah di halaman ini menambah pos anggaran = kategori uang keluar baru.
+  const createCategory = useCreateCategory(bookId)
+  const [addingCategory, setAddingCategory] = useState(false)
+  useAddAction("Tambah pos anggaran", () => setAddingCategory(true))
   const hasContent = Boolean(plan.data && (plan.data.version > 0 || plan.data.incomes.some((i) => !i.fromSource)))
   const runCopy = () =>
     copy.mutate(undefined, {
@@ -139,6 +144,25 @@ export function BudgetPage() {
           Plafon, penghasilan khusus, dan semua alokasi {formatMonth(month)} diganti dengan isi{" "}
           {formatMonth(addMonths(month, -1))}. Sisa yang sudah dibawa ikut hilang.
         </p>
+      </Sheet>
+      <Sheet open={addingCategory} title="Tambah pos anggaran" onClose={() => setAddingCategory(false)}>
+        <p className="row-sub">Kategori uang keluar baru muncul di Alokasi pengeluaran.</p>
+        <CategoryForm
+          kind="expense"
+          pending={createCategory.isPending}
+          onSubmit={(v, onError) =>
+            createCategory.mutate(
+              { ...v, kind: "expense" },
+              {
+                onSuccess: (c) => {
+                  setAddingCategory(false)
+                  showSnackbar(`Kategori ${c.name} ditambahkan ke anggaran`)
+                },
+                onError,
+              },
+            )
+          }
+        />
       </Sheet>
       {!ready && !plan.isError ? <Skeleton rows={4} height={88} /> : null}
       {plan.isError ? (

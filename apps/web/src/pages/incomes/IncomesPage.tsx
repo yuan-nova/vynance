@@ -18,6 +18,7 @@ import {
   useUpdateIncome,
   useUpdatePassiveTarget,
 } from "@/features/incomes"
+import { useAddAction } from "@/lib/hooks/useAddAction"
 import { showSnackbar } from "@/lib/snackbar"
 
 type SheetState =
@@ -39,6 +40,7 @@ export function IncomesPage() {
   const remove = useDeleteIncome(bookId)
   const target = useUpdatePassiveTarget(bookId)
   const [sheet, setSheet] = useState<SheetState>(null)
+  useAddAction("Tambah sumber penghasilan", () => setSheet({ kind: "create" }))
   const close = () => setSheet(null)
   const data = query.data
   const s = data?.summary

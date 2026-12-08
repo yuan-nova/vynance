@@ -5,6 +5,8 @@ import { positiveMoneySchema } from "../money/money"
 
 const ulid = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/, "ID tidak valid")
 const note = z.string().trim().max(200, "Catatan maksimal 200 karakter").optional()
+/** Transaksi extra: saldo rekening tetap berubah, tapi tidak tampil dan tidak dihitung di layar Transaksi. */
+const extra = z.boolean().optional()
 
 export const TX_SOURCES = ["manual", "subscription", "scan"] as const
 export const txSourceSchema = z.enum(TX_SOURCES)
@@ -21,6 +23,7 @@ export const transactionSchema = z.object({
   categoryId: z.string().nullable(),
   assetId: z.string().nullable(),
   note: z.string().nullable(),
+  extra: z.boolean(),
   source: txSourceSchema,
   createdBy: z.string(),
   createdAt: z.string(),
@@ -36,6 +39,7 @@ const incomeExpense = z
     walletId: ulid,
     categoryId: ulid.nullable().default(null),
     note,
+    extra,
   })
   .strict()
 
@@ -47,6 +51,7 @@ const transfer = z
     walletId: ulid,
     toWalletId: ulid,
     note,
+    extra,
   })
   .strict()
   .refine((v) => v.toWalletId !== v.walletId, {
@@ -115,6 +120,8 @@ export const transactionListQuerySchema = z
     to: dateOnlySchema.optional(),
     walletId: ulid.optional(),
     q: z.string().trim().max(100).optional(),
+    /** Bawaan: transaksi extra disembunyikan. "true" = ikut tampil. */
+    includeExtra: z.stringbool().optional(),
     cursor: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}\.[0-9A-HJKMNP-TV-Z]{26}$/)
@@ -128,7 +135,9 @@ export type TransactionListQuery = z.infer<typeof transactionListQuerySchema>
 export const transactionSummarySchema = z.object({ income: z.string(), expense: z.string() })
 export type TransactionSummary = z.infer<typeof transactionSummarySchema>
 
-export const transactionSummaryQuerySchema = z.object({ from: dateOnlySchema, to: dateOnlySchema }).strict()
+export const transactionSummaryQuerySchema = z
+  .object({ from: dateOnlySchema, to: dateOnlySchema, includeExtra: z.stringbool().optional() })
+  .strict()
 
 /** Ubah transaksi: isi lengkap seperti saat mencatat (FR-20). Beli/jual aset diubah lewat #32 (BR-34). */
 export const updateTransactionSchema = createTransactionSchema

@@ -12,12 +12,20 @@ export function TransactionRow({ tx, onOpen }: TransactionRowProps) {
     tx.note ||
     (tx.type === "transfer" ? `${tx.walletName} → ${tx.toWalletName ?? "(dihapus)"}` : (tx.categoryName ?? "(dihapus)"))
   const sub = tx.type === "transfer" ? "Transfer" : `${tx.categoryName ?? "(dihapus)"} · ${tx.walletName}`
-  const badge =
+  const sourceBadge =
     tx.source === "scan" ? (
       <Pill tone="neutral">Scan</Pill>
     ) : tx.source === "subscription" ? (
       <Pill tone="auto">Otomatis</Pill>
     ) : null
+  const badge = tx.extra ? (
+    <>
+      <Pill tone="neutral">Extra</Pill>
+      {sourceBadge}
+    </>
+  ) : (
+    sourceBadge
+  )
   return (
     <ListRow
       icon={(tx.categoryIcon as IconName | null) ?? TX_TYPE_ICON[tx.type]}

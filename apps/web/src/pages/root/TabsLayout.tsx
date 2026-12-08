@@ -9,6 +9,7 @@ import { Sheet } from "@/components/Sheet"
 import { OfflineBanner } from "@/components/States"
 import { useActiveBook } from "@/features/books"
 import { AddTransactionForm, ScanFlow, useOutboxCount, useOutboxSync } from "@/features/transactions"
+import { useCurrentAddAction } from "@/lib/hooks/useAddAction"
 import { useBookRealtime } from "@/lib/hooks/useBookRealtime"
 import { useKeyboardOpen } from "@/lib/hooks/useKeyboardOpen"
 import { usePullToRefresh } from "@/lib/hooks/usePullToRefresh"
@@ -55,6 +56,8 @@ export function TabsLayout() {
     setOpenCount((n) => n + 1)
     setSheet(s)
   }
+  // Tombol Tambah mengikuti halaman aktif; halaman tanpa aksi Tambah memakai Catat transaksi (fallback).
+  const addAction = useCurrentAddAction()
   const showChatShortcut = !path.startsWith("/lainnya/asisten") && !keyboardOpen && sheet === null
   return (
     <div className={`app-shell${showChatShortcut ? " app-shell-chat-shortcut" : ""}`}>
@@ -68,7 +71,11 @@ export function TabsLayout() {
           <Icon name="spark" size={24} />
         </Link>
       ) : null}
-      <BottomNav onAdd={() => open("add")} onScan={() => open("scan")} />
+      <BottomNav
+        addLabel={addAction?.label}
+        onAdd={() => (addAction ? addAction.run() : open("add"))}
+        onScan={() => open("scan")}
+      />
       <Sheet open={sheet === "add"} title="Catat transaksi" onClose={close}>
         {book ? (
           <AddTransactionForm

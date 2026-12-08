@@ -1,0 +1,1 @@
+ALTER TABLE `transactions` ADD `is_extra` boolean DEFAULT false NOT NULL;

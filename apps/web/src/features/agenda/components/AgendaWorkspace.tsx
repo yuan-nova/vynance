@@ -15,6 +15,7 @@ import { ChipGroup } from "@/components/ChipGroup"
 import { Sheet } from "@/components/Sheet"
 import { EmptyState, ErrorState, Skeleton } from "@/components/States"
 import { TopBar } from "@/components/TopBar"
+import { useAddAction } from "@/lib/hooks/useAddAction"
 import { showSnackbar, snackbarStore } from "@/lib/snackbar"
 import { useAgendaMutations, useAgendaRange, useAgendaSettings } from "../hooks/useAgenda"
 import { AgendaCalendar } from "./AgendaCalendar"
@@ -74,6 +75,16 @@ export function AgendaWorkspace({
     setFormVersion((v) => v + 1)
     setEditor("new")
   }
+  // Tombol Tambah di navigasi bawah membuka Tambah agenda (keluar dari mode pilih dulu).
+  useAddAction(
+    "Tambah agenda",
+    settings.data
+      ? () => {
+          clear()
+          openNew()
+        }
+      : null,
+  )
   const save = (input: CreateAgendaInput) => {
     const options = {
       onSuccess: () => {

@@ -18,6 +18,7 @@ import {
   useUpdateSubscription,
 } from "@/features/subscriptions"
 import { useWallets } from "@/features/wallets"
+import { useAddAction } from "@/lib/hooks/useAddAction"
 import { showSnackbar } from "@/lib/snackbar"
 
 type SheetState =
@@ -42,6 +43,7 @@ export function SubscriptionsPage() {
   const update = useUpdateSubscription(bookId)
   const remove = useDeleteSubscription(bookId)
   const [sheet, setSheet] = useState<SheetState>(null)
+  useAddAction("Tambah langganan", () => setSheet({ kind: "create" }))
   const close = () => setSheet(null)
   const data = query.data
   const today = dateOnlyOf(new Date())

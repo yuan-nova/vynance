@@ -85,6 +85,7 @@ export class TransactionsService {
         categoryId,
         assetId,
         note: input.note || null,
+        extra: isExtra(input),
         source,
         idempotencyKey: idempotencyKey ?? null,
         createdBy: ctx.userId,
@@ -159,6 +160,7 @@ export class TransactionsService {
         categoryId,
         assetId,
         note: input.note || null,
+        extra: isExtra(input),
         updatedBy: ctx.userId,
       })
       await this.log(r, ctx, "transaction.updated", id, input.amount, input.note)
@@ -224,8 +226,9 @@ export class TransactionsService {
     return this.d.transactions.sumExpenseByCategory(ctx.bookId, from, to)
   }
 
-  async summary(ctx: ServiceCtx, from: string, to: string): Promise<TransactionSummary> {
-    const s = await this.d.transactions.sumIncomeExpense(ctx.bookId, from, to)
+  /** Ringkasan layar Transaksi & Beranda: transaksi extra tidak dihitung kecuali diminta. */
+  async summary(ctx: ServiceCtx, from: string, to: string, includeExtra = false): Promise<TransactionSummary> {
+    const s = await this.d.transactions.sumIncomeExpense(ctx.bookId, from, to, { includeExtra })
     return { income: s.income.toString(), expense: s.expense.toString() }
   }
 
@@ -298,4 +301,9 @@ export class TransactionsService {
     if (!w) throw new BusinessError("WALLET_NOT_FOUND", field)
     if (w.archivedAt) throw new BusinessError("WALLET_ARCHIVED", field)
   }
+}
+
+/** Beli/jual aset tidak punya tanda extra. */
+function isExtra(input: CreateTransactionInput): boolean {
+  return "extra" in input ? (input.extra ?? false) : false
 }

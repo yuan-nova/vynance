@@ -9,6 +9,7 @@ import {
 } from "@vynance/shared"
 import { type FormEvent, useState } from "react"
 import { Button } from "@/components/Button"
+import { CheckboxField } from "@/components/Checkbox"
 import { ChipGroup } from "@/components/ChipGroup"
 import { MoneyInput } from "@/components/MoneyInput"
 import { TextField } from "@/components/TextField"
@@ -78,6 +79,7 @@ export function AddTransactionForm({ bookId, onSaved, initial }: AddTransactionF
   const [assetId, setAssetId] = useState<string | null>(initial?.assetId ?? null)
   const [txDate, setTxDate] = useState(initial?.txDate ?? today)
   const [note, setNote] = useState(initial?.note ?? "")
+  const [extra, setExtra] = useState(initial?.extra ?? false)
   const [showAll, setShowAll] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<Field | "form", string>>>({})
 
@@ -93,10 +95,10 @@ export function AddTransactionForm({ bookId, onSaved, initial }: AddTransactionF
     const base = { amount: (amount ?? 0n).toString(), txDate, walletId: chosenWallet ?? "", note: note || undefined }
     const parsed = createTransactionSchema.safeParse(
       type === "transfer"
-        ? { ...base, type, toWalletId: toWalletId ?? "" }
+        ? { ...base, type, toWalletId: toWalletId ?? "", extra }
         : type === "asset_buy" || type === "asset_sell"
           ? { ...base, type, assetId: assetId ?? "" }
-          : { ...base, type, categoryId },
+          : { ...base, type, categoryId, extra },
     )
     if (!parsed.success) {
       const issue = parsed.error.issues[0]
@@ -235,6 +237,14 @@ export function AddTransactionForm({ bookId, onSaved, initial }: AddTransactionF
         onChange={(e) => e.target.value && setTxDate(e.target.value)}
         error={errors.txDate}
       />
+      {isAsset ? null : (
+        <CheckboxField
+          label="Transaksi extra"
+          hint="Saldo rekening tetap berubah, tapi tidak tampil dan tidak dihitung di halaman Transaksi."
+          checked={extra}
+          onChange={setExtra}
+        />
+      )}
       {errors.form ? (
         <p className="field-error" role="alert">
           {errors.form}
