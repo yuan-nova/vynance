@@ -43,11 +43,11 @@ export const qk = {
   portfolio: (bookId: string) => ["book", bookId, "portfolio"] as const,
   categoryUsage: (bookId: string, kind: string) => ["book", bookId, "category-usage", kind] as const,
   transactions: (bookId: string) => ["book", bookId, "transactions"] as const,
-  transactionList: (bookId: string, filter: Record<string, string | undefined>) =>
+  transactionList: (bookId: string, filter: Record<string, string | boolean | undefined>) =>
     ["book", bookId, "transactions", "list", filter] as const,
   transactionDetail: (bookId: string, id: string) => ["book", bookId, "transactions", "detail", id] as const,
-  transactionSummary: (bookId: string, from: string, to: string) =>
-    ["book", bookId, "transactions", "summary", from, to] as const,
+  transactionSummary: (bookId: string, from: string, to: string, includeExtra: boolean) =>
+    ["book", bookId, "transactions", "summary", from, to, includeExtra] as const,
   archivedCategories: (bookId: string, kind: string) => ["book", bookId, "categories", kind, "archived"] as const,
   categories: (bookId: string, kind?: string) =>
     kind ? (["book", bookId, "categories", kind] as const) : (["book", bookId, "categories"] as const),

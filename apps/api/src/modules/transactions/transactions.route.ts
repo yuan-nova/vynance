@@ -28,7 +28,7 @@ export const transactionRoutes = (svc: TransactionsService) =>
     )
     .get("/summary", zValidator("query", transactionSummaryQuerySchema, validationHook), async (c) => {
       const q = c.req.valid("query")
-      return ok(c, await svc.summary(c.var.ctx, q.from, q.to))
+      return ok(c, await svc.summary(c.var.ctx, q.from, q.to, q.includeExtra))
     })
     .post(
       "/",

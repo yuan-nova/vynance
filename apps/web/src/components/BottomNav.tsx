@@ -16,10 +16,18 @@ function isActive(path: string, to: string): boolean {
   return to === "/" ? path === "/" : path === to || path.startsWith(`${to}/`)
 }
 
-type BottomNavProps = { onAdd: () => void; onScan: () => void }
+type BottomNavProps = {
+  /** Label aksi Tambah halaman aktif; kosong = Catat transaksi. */
+  addLabel?: string
+  onAdd: () => void
+  onScan: () => void
+}
 
-/** Navigasi bawah lima slot (DS-NAV-01, ADR 0001). Tekan lama tombol tengah membuka Scan struk. */
-export function BottomNav({ onAdd, onScan }: BottomNavProps) {
+/**
+ * Navigasi bawah lima slot (DS-NAV-01, ADR 0001). Tombol tengah menjalankan aksi Tambah halaman aktif
+ * (fallback: Catat transaksi). Tekan lama tombol tengah membuka Scan struk.
+ */
+export function BottomNav({ addLabel, onAdd, onScan }: BottomNavProps) {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const keyboardOpen = useKeyboardOpen()
   const tr = useT()
@@ -49,7 +57,8 @@ export function BottomNav({ onAdd, onScan }: BottomNavProps) {
         <button
           type="button"
           className="nav-add"
-          aria-label={tr("nav.add")}
+          aria-label={addLabel ?? tr("nav.add")}
+          title={addLabel ?? tr("nav.add")}
           onPointerDown={() => {
             longPressed.current = false
             pressTimer.current = window.setTimeout(() => {

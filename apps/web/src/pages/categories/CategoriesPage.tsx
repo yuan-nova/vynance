@@ -17,6 +17,7 @@ import {
   useRestoreCategory,
   useUpdateCategory,
 } from "@/features/categories"
+import { useAddAction } from "@/lib/hooks/useAddAction"
 import { showSnackbar } from "@/lib/snackbar"
 
 const route = getRouteApi("/_tabs/lainnya/kategori")
@@ -36,6 +37,7 @@ export function CategoriesPage() {
   const restore = useRestoreCategory(bookId)
   const reorder = useReorderCategories(bookId, kind)
   const [sheet, setSheet] = useState<SheetState>(null)
+  useAddAction("Tambah kategori", () => setSheet({ kind: "create" }))
   const close = () => setSheet(null)
   const list = query.data ?? []
 

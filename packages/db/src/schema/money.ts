@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  boolean,
   char,
   check,
   date,
@@ -52,6 +53,8 @@ export const transactions = mysqlTable(
     categoryId: ref("category_id"),
     assetId: ref("asset_id"),
     note: varchar("note", { length: 200 }),
+    // Transaksi extra: tetap mengubah saldo rekening, tapi disembunyikan dari daftar & ringkasan Transaksi.
+    extra: boolean("is_extra").notNull().default(false),
     source: mysqlEnum("source", ["manual", "subscription", "scan"]).notNull().default("manual"),
     subscriptionId: ref("subscription_id"),
     subscriptionPeriod: month("subscription_period"),

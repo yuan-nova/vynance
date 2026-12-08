@@ -18,6 +18,7 @@ import {
   useGoals,
   useUpdateGoal,
 } from "@/features/goals"
+import { useAddAction } from "@/lib/hooks/useAddAction"
 import { showSnackbar } from "@/lib/snackbar"
 
 type SheetState =
@@ -37,6 +38,7 @@ export function GoalsPage() {
   const remove = useDeleteGoal(bookId)
   const contribute = useContribute(bookId)
   const [sheet, setSheet] = useState<SheetState>(null)
+  useAddAction("Tambah target", () => setSheet({ kind: "create" }))
   const close = () => setSheet(null)
   const data = query.data
   const collected = BigInt(data?.summary.collected ?? "0")

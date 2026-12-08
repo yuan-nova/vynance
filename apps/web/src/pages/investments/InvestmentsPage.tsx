@@ -20,6 +20,7 @@ import {
   useSaveInvestmentType,
   useUpdateAsset,
 } from "@/features/investments"
+import { useAddAction } from "@/lib/hooks/useAddAction"
 import { showSnackbar } from "@/lib/snackbar"
 
 type TypeRow = Portfolio["types"][number]
@@ -47,6 +48,7 @@ export function InvestmentsPage() {
   const updateAsset = useUpdateAsset(bookId)
   const removeAsset = useDeleteAsset(bookId)
   const [sheet, setSheet] = useState<SheetState>(null)
+  useAddAction("Tambah aset", () => setSheet({ kind: "asset-create" }))
   const close = () => setSheet(null)
   const p = query.data
   const value = BigInt(p?.totals.value ?? "0")

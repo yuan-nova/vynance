@@ -24,7 +24,7 @@ export function WalletDetailPage() {
   const bookId = useActiveBook()?.id ?? ""
   const wallets = useWallets(bookId)
   const wallet = wallets.data?.wallets.find((w) => w.id === id)
-  const list = useTransactionList(bookId, { walletId: id })
+  const list = useTransactionList(bookId, { walletId: id, includeExtra: true })
   const update = useUpdateWallet(bookId)
   const remove = useDeleteWallet(bookId)
   const archive = useArchiveWallet(bookId)

@@ -49,6 +49,7 @@ export class TransactionsRepository {
     categoryId: string | null
     assetId?: string | null
     note: string | null
+    extra?: boolean
     source: TxSource
     idempotencyKey: string | null
     createdBy: string
@@ -93,6 +94,7 @@ export class TransactionsRepository {
           q.to ? lte(transactions.txDate, q.to) : undefined,
           q.walletId ? or(eq(transactions.walletId, q.walletId), eq(transactions.toWalletId, q.walletId)) : undefined,
           q.q ? like(transactions.note, `%${escapeLike(q.q)}%`) : undefined,
+          q.includeExtra ? undefined : eq(transactions.extra, false),
           cDate && cId
             ? or(lt(transactions.txDate, cDate), and(eq(transactions.txDate, cDate), lt(transactions.id, cId)))
             : undefined,
@@ -168,6 +170,7 @@ export class TransactionsRepository {
       categoryId: string | null
       assetId?: string | null
       note: string | null
+      extra: boolean
       updatedBy: string
     },
   ): Promise<void> {
@@ -184,8 +187,16 @@ export class TransactionsRepository {
       .where(and(eq(transactions.bookId, bookId), eq(transactions.id, id)))
   }
 
-  /** Σ uang masuk dan keluar dalam rentang tanggal (transfer & aset tidak dihitung). */
-  async sumIncomeExpense(bookId: string, from: string, to: string): Promise<{ income: bigint; expense: bigint }> {
+  /**
+   * Σ uang masuk dan keluar dalam rentang tanggal (transfer & aset tidak dihitung).
+   * `includeExtra: false` dipakai layar Transaksi; anggaran tetap menghitung transaksi extra.
+   */
+  async sumIncomeExpense(
+    bookId: string,
+    from: string,
+    to: string,
+    opts: { includeExtra: boolean } = { includeExtra: true },
+  ): Promise<{ income: bigint; expense: bigint }> {
     const rows = await this.db
       .select({ type: transactions.type, total: sum(transactions.amount) })
       .from(transactions)
@@ -196,6 +207,7 @@ export class TransactionsRepository {
           gte(transactions.txDate, from),
           lte(transactions.txDate, to),
           sql`${transactions.type} in ('income', 'expense')`,
+          opts.includeExtra ? undefined : eq(transactions.extra, false),
         ),
       )
       .groupBy(transactions.type)
@@ -255,6 +267,7 @@ export function toTransaction(r: Row): Transaction {
     categoryId: r.categoryId,
     assetId: r.assetId,
     note: r.note,
+    extra: r.extra,
     source: r.source,
     createdBy: r.createdBy,
     createdAt: r.createdAt.toISOString(),

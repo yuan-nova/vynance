@@ -17,6 +17,7 @@ import {
   useUpdateChild,
   useUpdateInflation,
 } from "@/features/education"
+import { useAddAction } from "@/lib/hooks/useAddAction"
 import { showSnackbar } from "@/lib/snackbar"
 
 type SheetState =
@@ -36,6 +37,7 @@ export function EducationPage() {
   const remove = useDeleteChild(bookId)
   const inflation = useUpdateInflation(bookId)
   const [sheet, setSheet] = useState<SheetState>(null)
+  useAddAction("Tambah anak", () => setSheet({ kind: "create" }))
   const close = () => setSheet(null)
   const data = query.data
   const year = new Date().getFullYear()

@@ -128,4 +128,32 @@ describe("daftar transaksi (FR-21)", () => {
     expect(lines[1]).toMatch(/^2026-\d{2}-\d{2};Uang masuk;\d+;/)
     expect(performance.now() - started).toBeLessThan(5000)
   })
+
+  test("transaksi extra: tersembunyi dari daftar & ringkasan kecuali diminta, saldo tetap berubah", async () => {
+    // Saldo dihitung dari Σ transaksi per rekening (BR-01); transaksi extra ikut dihitung.
+    const spentBefore =
+      (await new WalletsRepository(testDb).txSums(bookId, bank)).find((x) => x.type === "expense")?.total ?? 0n
+    const res = await app(U).request(`/api/v1/books/${bookId}/transactions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type: "expense", amount: "7000", txDate: "2026-10-15", walletId: bank, extra: true }),
+    })
+    expect(res.status).toBe(201)
+    const created = ((await res.json()) as { data: { id: string; extra: boolean } }).data
+    expect(created.extra).toBe(true)
+
+    const base = `/api/v1/books/${bookId}/transactions`
+    const hidden = await get<TransactionPage>(U, `${base}?from=2026-10-01&to=2026-10-31`)
+    expect(hidden.data).toHaveLength(0)
+    const shown = await get<TransactionPage>(U, `${base}?from=2026-10-01&to=2026-10-31&includeExtra=true`)
+    expect(shown.data.map((t) => t.id)).toEqual([created.id])
+
+    const summary = `${base}/summary?from=2026-10-01&to=2026-10-31`
+    expect((await get<{ data: TransactionSummary }>(U, summary)).data.expense).toBe("0")
+    expect((await get<{ data: TransactionSummary }>(U, `${summary}&includeExtra=true`)).data.expense).toBe("7000")
+
+    const spentAfter =
+      (await new WalletsRepository(testDb).txSums(bookId, bank)).find((x) => x.type === "expense")?.total ?? 0n
+    expect(spentAfter - spentBefore).toBe(7000n)
+  })
 })
