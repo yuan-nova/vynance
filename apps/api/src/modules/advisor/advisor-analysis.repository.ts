@@ -16,6 +16,7 @@ export class AdvisorAnalysisRepository {
         and(
           eq(transactions.bookId, ctx.bookId),
           eq(transactions.type, "expense"),
+          eq(transactions.extra, false),
           isNull(transactions.deletedAt),
           gte(transactions.txDate, from),
           lt(transactions.txDate, until),

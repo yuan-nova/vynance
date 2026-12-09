@@ -189,13 +189,14 @@ export class TransactionsRepository {
 
   /**
    * Σ uang masuk dan keluar dalam rentang tanggal (transfer & aset tidak dihitung).
-   * `includeExtra: false` dipakai layar Transaksi; anggaran tetap menghitung transaksi extra.
+   * Transaksi extra (di luar operasional) tidak dihitung kecuali `includeExtra: true`
+   * (filter "Sertakan transaksi extra" di layar Transaksi).
    */
   async sumIncomeExpense(
     bookId: string,
     from: string,
     to: string,
-    opts: { includeExtra: boolean } = { includeExtra: true },
+    opts: { includeExtra: boolean } = { includeExtra: false },
   ): Promise<{ income: bigint; expense: bigint }> {
     const rows = await this.db
       .select({ type: transactions.type, total: sum(transactions.amount) })
@@ -215,7 +216,7 @@ export class TransactionsRepository {
     return { income: get("income"), expense: get("expense") }
   }
 
-  /** BR-10: Σ uang keluar per kategori dalam rentang tanggal. */
+  /** BR-10: Σ uang keluar per kategori dalam rentang tanggal. Transaksi extra tidak memotong anggaran. */
   async sumExpenseByCategory(bookId: string, from: string, to: string): Promise<Record<string, bigint>> {
     const rows = await this.db
       .select({ categoryId: transactions.categoryId, total: sum(transactions.amount) })
@@ -225,6 +226,7 @@ export class TransactionsRepository {
           eq(transactions.bookId, bookId),
           isNull(transactions.deletedAt),
           eq(transactions.type, "expense"),
+          eq(transactions.extra, false),
           isNotNull(transactions.categoryId),
           gte(transactions.txDate, from),
           lte(transactions.txDate, to),

@@ -129,14 +129,22 @@ describe("daftar transaksi (FR-21)", () => {
     expect(performance.now() - started).toBeLessThan(5000)
   })
 
-  test("transaksi extra: tersembunyi dari daftar & ringkasan kecuali diminta, saldo tetap berubah", async () => {
+  test("transaksi extra: tidak memotong anggaran, tersembunyi kecuali diminta, saldo tetap berubah", async () => {
     // Saldo dihitung dari Σ transaksi per rekening (BR-01); transaksi extra ikut dihitung.
+    const cat = (await new CategoriesRepository(testDb).list(bookId, { kind: "expense" }))[0]?.id ?? null
     const spentBefore =
       (await new WalletsRepository(testDb).txSums(bookId, bank)).find((x) => x.type === "expense")?.total ?? 0n
     const res = await app(U).request(`/api/v1/books/${bookId}/transactions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ type: "expense", amount: "7000", txDate: "2026-10-15", walletId: bank, extra: true }),
+      body: JSON.stringify({
+        type: "expense",
+        amount: "7000",
+        txDate: "2026-10-15",
+        walletId: bank,
+        categoryId: cat,
+        extra: true,
+      }),
     })
     expect(res.status).toBe(201)
     const created = ((await res.json()) as { data: { id: string; extra: boolean } }).data
@@ -151,6 +159,10 @@ describe("daftar transaksi (FR-21)", () => {
     const summary = `${base}/summary?from=2026-10-01&to=2026-10-31`
     expect((await get<{ data: TransactionSummary }>(U, summary)).data.expense).toBe("0")
     expect((await get<{ data: TransactionSummary }>(U, `${summary}&includeExtra=true`)).data.expense).toBe("7000")
+
+    // Transaksi extra di luar operasional: tidak memotong realisasi anggaran per kategori.
+    const byCategory = await new TransactionsRepository(testDb).sumExpenseByCategory(bookId, "2026-10-01", "2026-10-31")
+    expect(byCategory).toEqual({})
 
     const spentAfter =
       (await new WalletsRepository(testDb).txSums(bookId, bank)).find((x) => x.type === "expense")?.total ?? 0n

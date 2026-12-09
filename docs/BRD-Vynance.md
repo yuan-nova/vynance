@@ -288,7 +288,7 @@ Label: **≥80 Sangat Baik**, **≥60 Baik**, **≥40 Cukup**, **<40 Perlu Perha
 ### 8.3 Anggaran
 | ID | Aturan |
 |---|---|
-| BR-10 | Realisasi kategori = Σ pengeluaran kategori itu di bulan berjalan. |
+| BR-10 | Realisasi kategori = Σ pengeluaran kategori itu di bulan berjalan, tanpa transaksi extra. Transaksi extra (di luar operasional rumah tangga, mis. dibayar dari tabungan) tetap mengubah saldo rekening tapi tidak memotong anggaran dan tidak dihitung di Beranda, Anggaran, maupun ringkasan Transaksi kecuali difilter. |
 | BR-11 | Peringatan saat realisasi ≥ 90% anggaran; merah saat > 100%. |
 | BR-12 | Status alokasi: alokasi 0 → Belum diatur; realisasi > alokasi → Melebihi; sama → Pas; selain itu Aman. |
 | BR-13 | Sisa belum dialokasikan = total penghasilan − (alokasi pengeluaran + alokasi investasi). |
