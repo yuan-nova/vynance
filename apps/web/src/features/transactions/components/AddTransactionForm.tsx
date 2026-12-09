@@ -240,7 +240,7 @@ export function AddTransactionForm({ bookId, onSaved, initial }: AddTransactionF
       {isAsset ? null : (
         <CheckboxField
           label="Transaksi extra"
-          hint="Saldo rekening tetap berubah, tapi tidak tampil dan tidak dihitung di halaman Transaksi."
+          hint="Untuk pengeluaran di luar kebutuhan rumah tangga. Saldo rekening tetap berubah, tapi tidak memotong anggaran bulanan dan tidak dihitung di Beranda maupun Transaksi."
           checked={extra}
           onChange={setExtra}
         />
