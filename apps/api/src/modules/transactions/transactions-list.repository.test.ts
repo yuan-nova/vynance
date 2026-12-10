@@ -159,6 +159,8 @@ describe("daftar transaksi (FR-21)", () => {
     const summary = `${base}/summary?from=2026-10-01&to=2026-10-31`
     expect((await get<{ data: TransactionSummary }>(U, summary)).data.expense).toBe("0")
     expect((await get<{ data: TransactionSummary }>(U, `${summary}&includeExtra=true`)).data.expense).toBe("7000")
+    // Pengeluaran extra tetap dilaporkan terpisah walau tidak dihitung di total operasional.
+    expect((await get<{ data: TransactionSummary }>(U, summary)).data.extraExpense).toBe("7000")
 
     // Transaksi extra di luar operasional: tidak memotong realisasi anggaran per kategori.
     const byCategory = await new TransactionsRepository(testDb).sumExpenseByCategory(bookId, "2026-10-01", "2026-10-31")
@@ -167,5 +169,27 @@ describe("daftar transaksi (FR-21)", () => {
     const spentAfter =
       (await new WalletsRepository(testDb).txSums(bookId, bank)).find((x) => x.type === "expense")?.total ?? 0n
     expect(spentAfter - spentBefore).toBe(7000n)
+  })
+
+  test("rekening non-operasional: pengeluaran otomatis extra, dihitung sebagai tabungan terpakai", async () => {
+    const repo = new WalletsRepository(testDb)
+    await repo.update(bookId, tunai, { nonOperational: true })
+    const before = await repo.nonOperationalOutflow(bookId, "2026-09-01", "2026-09-30")
+    const post = (body: object) =>
+      app(U).request(`/api/v1/books/${bookId}/transactions`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      })
+    const auto = await post({ type: "expense", amount: "5000", txDate: "2026-09-10", walletId: tunai })
+    expect(((await auto.json()) as { data: { extra: boolean } }).data.extra).toBe(true)
+    // Pilihan eksplisit tetap menang atas tanda rekening.
+    const manual = await post({ type: "expense", amount: "1000", txDate: "2026-09-10", walletId: tunai, extra: false })
+    expect(((await manual.json()) as { data: { extra: boolean } }).data.extra).toBe(false)
+    // Transfer ke rekening operasional ikut dihitung sebagai tabungan terpakai.
+    await post({ type: "transfer", amount: "2000", txDate: "2026-09-11", walletId: tunai, toWalletId: bank })
+    const after = await repo.nonOperationalOutflow(bookId, "2026-09-01", "2026-09-30")
+    expect(after - before).toBe(8000n)
+    await repo.update(bookId, tunai, { nonOperational: false })
   })
 })

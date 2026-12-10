@@ -73,7 +73,7 @@ export class TransactionsService {
     }
     const id = this.d.newId()
     const result = await this.d.uow.withTransaction(async (r) => {
-      const { toWalletId, categoryId, assetId } = await this.resolveRefs(r, ctx.bookId, input)
+      const { toWalletId, categoryId, assetId, walletNonOperational } = await this.resolveRefs(r, ctx.bookId, input)
       const inserted = await r.transactions.insert({
         id,
         bookId: ctx.bookId,
@@ -85,7 +85,7 @@ export class TransactionsService {
         categoryId,
         assetId,
         note: input.note || null,
-        extra: isExtra(input),
+        extra: isExtra(input, walletNonOperational),
         source,
         idempotencyKey: idempotencyKey ?? null,
         createdBy: ctx.userId,
@@ -149,7 +149,7 @@ export class TransactionsService {
       if (!current) throw new NotFound("TRANSACTION_NOT_FOUND")
       // BR-34: balik dampak lama ke aset, lalu terapkan dampak baru (BR-33 dicek setelah dibalik).
       await this.revertAsset(r, ctx.bookId, current)
-      const { toWalletId, categoryId, assetId } = await this.resolveRefs(r, ctx.bookId, input)
+      const { toWalletId, categoryId, assetId, walletNonOperational } = await this.resolveRefs(r, ctx.bookId, input)
       await this.applyAsset(r, ctx.bookId, input.type, assetId, input.amount)
       await r.transactions.update(ctx.bookId, id, {
         type: input.type,
@@ -160,7 +160,7 @@ export class TransactionsService {
         categoryId,
         assetId,
         note: input.note || null,
-        extra: isExtra(input),
+        extra: isExtra(input, walletNonOperational),
         updatedBy: ctx.userId,
       })
       await this.log(r, ctx, "transaction.updated", id, input.amount, input.note)
@@ -226,10 +226,18 @@ export class TransactionsService {
     return this.d.transactions.sumExpenseByCategory(ctx.bookId, from, to)
   }
 
-  /** Ringkasan layar Transaksi & Beranda: transaksi extra tidak dihitung kecuali diminta. */
+  /**
+   * Ringkasan layar Transaksi & Beranda. `income`/`expense` = operasional, ditambah extra bila `includeExtra`.
+   * Angka extra selalu dikirim terpisah agar pengeluaran di luar operasional tetap terlihat, bukan hilang.
+   */
   async summary(ctx: ServiceCtx, from: string, to: string, includeExtra = false): Promise<TransactionSummary> {
-    const s = await this.d.transactions.sumIncomeExpense(ctx.bookId, from, to, { includeExtra })
-    return { income: s.income.toString(), expense: s.expense.toString() }
+    const s = await this.d.transactions.sumIncomeExpense(ctx.bookId, from, to)
+    return {
+      income: (includeExtra ? s.income + s.extraIncome : s.income).toString(),
+      expense: (includeExtra ? s.expense + s.extraExpense : s.expense).toString(),
+      extraIncome: s.extraIncome.toString(),
+      extraExpense: s.extraExpense.toString(),
+    }
   }
 
   /** Kategori sering dipakai dalam 3 bulan terakhir (zona Asia/Jakarta). */
@@ -243,25 +251,31 @@ export class TransactionsService {
     r: Repos,
     bookId: string,
     input: CreateTransactionInput,
-  ): Promise<{ toWalletId: string | null; categoryId: string | null; assetId: string | null }> {
-    await this.assertWallet(r, bookId, input.walletId, "walletId")
+  ): Promise<{
+    toWalletId: string | null
+    categoryId: string | null
+    assetId: string | null
+    walletNonOperational: boolean
+  }> {
+    const wallet = await this.assertWallet(r, bookId, input.walletId, "walletId")
+    const walletNonOperational = wallet.nonOperational
     if (input.type === "transfer") {
       const rule = checkTransferWallets(input.walletId, input.toWalletId)
       if (!rule.ok) throw new BusinessError(rule.code, rule.field)
       await this.assertWallet(r, bookId, input.toWalletId, "toWalletId")
-      return { toWalletId: input.toWalletId, categoryId: null, assetId: null }
+      return { toWalletId: input.toWalletId, categoryId: null, assetId: null, walletNonOperational }
     }
     if ("assetId" in input) {
       // BR-32: aset wajib milik buku ini.
       if (!(await r.assets.findById(bookId, input.assetId))) throw new BusinessError("ASSET_NOT_FOUND", "assetId")
-      return { toWalletId: null, categoryId: null, assetId: input.assetId }
+      return { toWalletId: null, categoryId: null, assetId: input.assetId, walletNonOperational }
     }
-    if (input.categoryId === null) return { toWalletId: null, categoryId: null, assetId: null }
+    if (input.categoryId === null) return { toWalletId: null, categoryId: null, assetId: null, walletNonOperational }
     const [cat] = await r.categories.existActive(bookId, [input.categoryId])
     if (!cat) throw new BusinessError("CATEGORY_NOT_FOUND", "categoryId")
     const rule = checkCategoryKind(input.type, cat.kind)
     if (!rule.ok) throw new BusinessError(rule.code, rule.field)
-    return { toWalletId: null, categoryId: cat.id, assetId: null }
+    return { toWalletId: null, categoryId: cat.id, assetId: null, walletNonOperational }
   }
 
   /** Terapkan dampak beli/jual ke aset; jual dicek BR-33 terhadap nilai aset saat ini. */
@@ -296,14 +310,20 @@ export class TransactionsService {
     })
   }
 
-  private async assertWallet(r: Repos, bookId: string, walletId: string, field: string): Promise<void> {
+  private async assertWallet(r: Repos, bookId: string, walletId: string, field: string) {
     const w = await r.wallets.findById(bookId, walletId)
     if (!w) throw new BusinessError("WALLET_NOT_FOUND", field)
     if (w.archivedAt) throw new BusinessError("WALLET_ARCHIVED", field)
+    return w
   }
 }
 
-/** Beli/jual aset tidak punya tanda extra. */
-function isExtra(input: CreateTransactionInput): boolean {
-  return "extra" in input ? (input.extra ?? false) : false
+/**
+ * Beli/jual aset tidak punya tanda extra. Tanpa pilihan eksplisit, uang masuk/keluar dari rekening
+ * non-operasional (mis. tabungan) otomatis jadi transaksi extra.
+ */
+function isExtra(input: CreateTransactionInput, walletNonOperational: boolean): boolean {
+  if ("assetId" in input) return false
+  if (input.extra !== undefined) return input.extra
+  return input.type !== "transfer" && walletNonOperational
 }

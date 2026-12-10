@@ -79,12 +79,15 @@ export function AddTransactionForm({ bookId, onSaved, initial }: AddTransactionF
   const [assetId, setAssetId] = useState<string | null>(initial?.assetId ?? null)
   const [txDate, setTxDate] = useState(initial?.txDate ?? today)
   const [note, setNote] = useState(initial?.note ?? "")
-  const [extra, setExtra] = useState(initial?.extra ?? false)
+  // null = ikuti rekening: pengeluaran dari rekening non-operasional (mis. tabungan) otomatis extra.
+  const [extraChoice, setExtra] = useState<boolean | null>(initial ? initial.extra : null)
   const [showAll, setShowAll] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<Field | "form", string>>>({})
 
   const activeWallets = (wallets.data?.wallets ?? []).filter((w) => w.archivedAt === null)
   const chosenWallet = walletId ?? activeWallets.find((w) => w.type === "bank")?.id ?? activeWallets[0]?.id ?? null
+  const walletNonOperational = activeWallets.find((w) => w.id === chosenWallet)?.nonOperational ?? false
+  const extra = extraChoice ?? (type !== "transfer" && walletNonOperational)
   const sorted = byUsage(categories.data ?? [], usage.data ?? [])
   const chips = showAll ? sorted : sorted.slice(0, CHIP_LIMIT)
   const walletLabel = (w: (typeof activeWallets)[number]) =>
@@ -245,6 +248,11 @@ export function AddTransactionForm({ bookId, onSaved, initial }: AddTransactionF
           onChange={setExtra}
         />
       )}
+      {extra && !isAsset && type !== "transfer" ? (
+        <p className="row-sub">
+          Kalau ini biaya rutin tiap bulan, lebih tepat dicatat sebagai langganan dan diberi pos anggaran sendiri.
+        </p>
+      ) : null}
       {errors.form ? (
         <p className="field-error" role="alert">
           {errors.form}

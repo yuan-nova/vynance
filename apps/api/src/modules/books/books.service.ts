@@ -110,6 +110,7 @@ export class BooksService {
         icon: w.icon,
         openingBalance: 0n,
         creditLimit: w.creditLimit,
+        nonOperational: false,
         createdBy: userId,
       })
     }

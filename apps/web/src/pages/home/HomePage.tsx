@@ -131,6 +131,11 @@ export function HomePage() {
                 <Money value={BigInt(d.monthSummary.expense)} tone="exp" />
               </div>
             </div>
+            <OutsideOperations
+              month={month}
+              extraExpense={BigInt(d.monthSummary.extraExpense)}
+              savingsUsed={BigInt(d.monthSummary.savingsUsed)}
+            />
           </section>
 
           <section className="section" aria-labelledby="home-health">
@@ -195,5 +200,37 @@ export function HomePage() {
         </>
       ) : null}
     </>
+  )
+}
+
+/** Pengeluaran di luar operasional & tabungan terpakai: tampil terpisah, tidak memotong anggaran. */
+function OutsideOperations({
+  month,
+  extraExpense,
+  savingsUsed,
+}: {
+  month: string
+  extraExpense: bigint
+  savingsUsed: bigint
+}) {
+  if (extraExpense === 0n && savingsUsed === 0n) return null
+  return (
+    <div className="outside-ops">
+      {extraExpense > 0n ? (
+        <p className="row-sub">
+          Di luar operasional <Money value={extraExpense} tone="exp" />
+        </p>
+      ) : null}
+      {savingsUsed > 0n ? (
+        <p className="row-sub">
+          Tabungan terpakai <Money value={savingsUsed} />
+        </p>
+      ) : null}
+      {extraExpense > 0n ? (
+        <Link to="/transaksi" search={{ bulan: month, extra: true }} className="text-link">
+          Lihat transaksi extra
+        </Link>
+      ) : null}
+    </div>
   )
 }

@@ -20,7 +20,7 @@ import type { TransactionsService } from "../transactions/transactions.service"
 import type { WalletsService } from "../wallets/wallets.service"
 
 type Deps = {
-  wallets: Pick<WalletsService, "list">
+  wallets: Pick<WalletsService, "list" | "nonOperationalOutflow">
   plans: Pick<PlansService, "get">
   transactions: Pick<TransactionsService, "list" | "summary" | "expenseByCategory">
   investments: Pick<InvestmentsService, "totalValue">
@@ -39,8 +39,9 @@ export class DashboardService {
 
   async get(ctx: ServiceCtx, month: string): Promise<Dashboard> {
     const { from, to } = monthDateRange(month)
-    // Beranda memantau operasional rumah tangga: transaksi extra tidak ikut, sama seperti Transaksi dan Anggaran.
-    const [wallets, plan, summary, recent, cats, score, investments] = await Promise.all([
+    // Beranda memantau operasional rumah tangga (sama dengan Transaksi dan Anggaran); pengeluaran extra
+    // dan tabungan terpakai ditampilkan terpisah supaya tidak hilang dari pandangan.
+    const [wallets, plan, summary, recent, cats, score, investments, savingsUsed] = await Promise.all([
       this.d.wallets.list(ctx),
       this.d.plans.get(ctx, month),
       this.d.transactions.summary(ctx, from, to),
@@ -48,6 +49,7 @@ export class DashboardService {
       this.d.categories.list(ctx, { kind: "expense" }),
       this.d.healthScore.get(ctx, month),
       this.d.investments.totalValue(ctx),
+      this.d.wallets.nonOperationalOutflow(ctx, from, to),
     ])
     // Investasi = Σ nilai kini aset (BR-04, PB-06).
     const w = wealthSummary(
@@ -85,7 +87,12 @@ export class DashboardService {
         investments: w.investments.toString(),
         debt: w.debt.toString(),
       },
-      monthSummary: summary,
+      monthSummary: {
+        income: summary.income,
+        expense: summary.expense,
+        extraExpense: summary.extraExpense,
+        savingsUsed,
+      },
       healthScore: { score: score.score, level: score.level, levelLabel: score.levelLabel },
       topBudgets: topBudgets(budgets, TOP_BUDGETS).map((b) => ({
         categoryId: b.c.id,

@@ -19,7 +19,7 @@ import type { WalletsRepository } from "./wallets.repository"
 type Row = NonNullable<Awaited<ReturnType<WalletsRepository["findById"]>>>
 type Repos = { wallets: WalletsRepository; activity: ActivityRepository }
 type Deps = {
-  wallets: Pick<WalletsRepository, "list" | "findById" | "txSums">
+  wallets: Pick<WalletsRepository, "list" | "findById" | "txSums" | "nonOperationalOutflow">
   uow: Pick<UnitOfWork<Repos>, "withTransaction">
   newId: () => string
   now: () => Date
@@ -35,6 +35,7 @@ function toWallet(row: Row, balance: bigint): Wallet {
     creditLimit: row.creditLimit === null ? null : moneyToJson(row.creditLimit),
     balance: moneyToJson(balance),
     limitUsageBp: isDebtWallet(row.type) ? limitUsageBp(balance, row.creditLimit) : null,
+    nonOperational: row.nonOperational,
     archivedAt: row.archivedAt?.toISOString() ?? null,
   }
 }
@@ -61,6 +62,11 @@ export class WalletsService {
     }
   }
 
+  /** "Tabungan terpakai": uang keluar dari rekening non-operasional dalam rentang tanggal. */
+  async nonOperationalOutflow(ctx: ServiceCtx, from: string, to: string): Promise<string> {
+    return moneyToJson(await this.d.wallets.nonOperationalOutflow(ctx.bookId, from, to))
+  }
+
   async get(ctx: ServiceCtx, id: string): Promise<Wallet> {
     const row = await this.d.wallets.findById(ctx.bookId, id)
     if (!row) throw new NotFound("WALLET_NOT_FOUND")
@@ -79,6 +85,7 @@ export class WalletsService {
         icon: WALLET_TYPE_ICON[input.type],
         openingBalance: input.openingBalance,
         creditLimit: isDebtWallet(input.type) ? (input.creditLimit ?? null) : null,
+        nonOperational: input.nonOperational,
         createdBy: ctx.userId,
       })
       await this.log(r, ctx, "wallet.created", id, input.name)
@@ -97,6 +104,7 @@ export class WalletsService {
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.type !== undefined ? { type: input.type, icon: WALLET_TYPE_ICON[input.type] } : {}),
         ...(input.openingBalance !== undefined ? { openingBalance: input.openingBalance } : {}),
+        ...(input.nonOperational !== undefined ? { nonOperational: input.nonOperational } : {}),
         // Pindah ke tipe non-utang menghapus limit.
         ...(!isDebtWallet(type)
           ? { creditLimit: null }

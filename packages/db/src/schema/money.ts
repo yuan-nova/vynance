@@ -29,6 +29,8 @@ export const wallets = mysqlTable(
     icon: varchar("icon", { length: 32 }).notNull(),
     openingBalance: money("opening_balance").notNull().default(sql`0`),
     creditLimit: money("credit_limit"),
+    /** Rekening di luar operasional rumah tangga (mis. tabungan): pengeluarannya otomatis jadi transaksi extra. */
+    nonOperational: boolean("is_non_operational").notNull().default(false),
     archivedAt: timestamp("archived_at"),
     ...audit,
   },

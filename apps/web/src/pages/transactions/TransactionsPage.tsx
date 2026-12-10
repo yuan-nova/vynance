@@ -17,6 +17,7 @@ import { Button, IconButton } from "@/components/Button"
 import { CheckboxField } from "@/components/Checkbox"
 import { ChipGroup } from "@/components/ChipGroup"
 import { Icon } from "@/components/Icon"
+import { Money } from "@/components/Money"
 import { Sheet } from "@/components/Sheet"
 import { EmptyState, ErrorState, NoMatchState, Skeleton } from "@/components/States"
 import { TextField } from "@/components/TextField"
@@ -68,6 +69,7 @@ export function TransactionsPage() {
   const summary = useTransactionSummary(bookId, from, to, Boolean(search.extra))
   const income = summary.data ? BigInt(summary.data.income) : null
   const expense = summary.data ? BigInt(summary.data.expense) : null
+  const extraExpense = summary.data ? BigInt(summary.data.extraExpense) : 0n
   const wallets = useWallets(bookId)
   const [filterOpen, setFilterOpen] = useState(false)
   const currentMonth = monthOf(new Date())
@@ -178,6 +180,20 @@ export function TransactionsPage() {
         spendingCap={plan.data ? (plan.data.spendingCap === null ? null : BigInt(plan.data.spendingCap)) : undefined}
         expenseBudget={expenseBudget}
       />
+      {!search.extra && extraExpense > 0n ? (
+        <p className="row-sub outside-ops">
+          <span>
+            Di luar operasional <Money value={extraExpense} tone="exp" /> tidak dihitung di sini.
+          </span>
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => void navigate({ search: (s) => ({ ...s, extra: true }) })}
+          >
+            Tampilkan
+          </button>
+        </p>
+      ) : null}
       {!byCategory ? <PlannedSection items={plannedItems} currentMonth={currentMonth} onOpen={setRealizing} /> : null}
       <div className="chip-scroll">
         <ChipGroup

@@ -211,6 +211,13 @@
       "when": 1796729676875,
       "tag": "0029_transactions_extra",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "5",
+      "when": 1796900171359,
+      "tag": "0030_wallets_non_operational",
+      "breakpoints": true
     }
   ]
 }

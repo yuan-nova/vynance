@@ -8,12 +8,19 @@ import {
 } from "@vynance/shared"
 import { type FormEvent, useState } from "react"
 import { Button } from "@/components/Button"
+import { CheckboxField } from "@/components/Checkbox"
 import { ChipGroup } from "@/components/ChipGroup"
 import { MoneyInput } from "@/components/MoneyInput"
 import { TextField } from "@/components/TextField"
 import { splitApiError } from "@/lib/api-error"
 
-type Values = { name: string; type: WalletType; openingBalance: bigint; creditLimit: bigint | null }
+type Values = {
+  name: string
+  type: WalletType
+  openingBalance: bigint
+  creditLimit: bigint | null
+  nonOperational: boolean
+}
 type Fields = "name" | "type" | "openingBalance" | "creditLimit"
 
 type WalletFormProps = {
@@ -32,6 +39,7 @@ export function WalletForm({ initial, pending, submitLabel, onSubmit, onDelete }
   const [type, setType] = useState<WalletType>(initial?.type ?? "bank")
   const [opening, setOpening] = useState<bigint | null>(initial ? BigInt(initial.openingBalance) : 0n)
   const [limit, setLimit] = useState<bigint | null>(initial?.creditLimit ? BigInt(initial.creditLimit) : null)
+  const [nonOperational, setNonOperational] = useState(initial?.nonOperational ?? false)
   const [errors, setErrors] = useState<Partial<Record<Fields | "form", string>>>({})
   const debt = isDebtWallet(type)
 
@@ -55,6 +63,7 @@ export function WalletForm({ initial, pending, submitLabel, onSubmit, onDelete }
         type,
         openingBalance: parsed.data.openingBalance,
         creditLimit: parsed.data.creditLimit ?? null,
+        nonOperational: !debt && nonOperational,
       },
       (err) => {
         const { fields, formError } = splitApiError(err, ["name", "type", "openingBalance", "creditLimit"] as const)
@@ -82,7 +91,16 @@ export function WalletForm({ initial, pending, submitLabel, onSubmit, onDelete }
         allowNegative={debt}
         hint={debt ? "Untuk utang, isi minus. Contoh: -2.250.000" : undefined}
       />
-      {debt ? <MoneyInput label="Limit" value={limit} onChange={setLimit} error={errors.creditLimit} /> : null}
+      {debt ? (
+        <MoneyInput label="Limit" value={limit} onChange={setLimit} error={errors.creditLimit} />
+      ) : (
+        <CheckboxField
+          label="Rekening non-operasional"
+          hint="Misalnya tabungan. Pengeluaran dari rekening ini otomatis jadi transaksi extra: tidak memotong anggaran, tapi tetap terlihat sebagai tabungan terpakai."
+          checked={nonOperational}
+          onChange={setNonOperational}
+        />
+      )}
       {errors.form ? (
         <p className="field-error" role="alert">
           {errors.form}

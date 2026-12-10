@@ -20,7 +20,13 @@ export const dashboardSchema = z.object({
   month: monthSchema,
   wealth: z.object({ netWorth: z.string(), cash: z.string(), investments: z.string(), debt: z.string() }),
   /** Uang masuk/keluar bulan yang dipilih saja (temuan BRD §9 no. 14). */
-  monthSummary: z.object({ income: z.string(), expense: z.string() }),
+  /** `income`/`expense` = operasional; `extraExpense` = di luar operasional; `savingsUsed` = keluar dari rekening non-operasional. */
+  monthSummary: z.object({
+    income: z.string(),
+    expense: z.string(),
+    extraExpense: z.string(),
+    savingsUsed: z.string(),
+  }),
   /** Skor kesehatan bulan yang dipilih (FR-51); rincian pilar ada di `/health-score`. */
   healthScore: z.object({
     score: z.number().int().min(0).max(100),

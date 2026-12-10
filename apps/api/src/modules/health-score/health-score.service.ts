@@ -74,7 +74,8 @@ export class HealthScoreService {
     const [wallets, plan, summary, cats, investments] = await Promise.all([
       this.d.wallets.list(ctx),
       this.d.plans.get(ctx, month),
-      this.d.transactions.summary(ctx, from, to),
+      // Rasio menabung memakai semua uang keluar: belanja dari tabungan tetap mengurangi kekayaan.
+      this.d.transactions.summary(ctx, from, to, true),
       this.d.categories.list(ctx, { kind: "expense" }),
       this.d.investments.totalValue(ctx),
     ])

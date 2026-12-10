@@ -15,6 +15,8 @@ export const walletSchema = z.object({
   creditLimit: z.string().nullable(),
   balance: z.string(),
   limitUsageBp: z.number().int().nullable(),
+  /** Rekening di luar operasional (mis. tabungan): pengeluaran dari sini otomatis ditandai extra. */
+  nonOperational: z.boolean(),
   archivedAt: z.string().nullable(),
 })
 export type Wallet = z.infer<typeof walletSchema>
@@ -32,6 +34,7 @@ export const createWalletSchema = z
     type: walletTypeSchema,
     openingBalance: moneySchema.default(0n),
     creditLimit: limitSchema.nullable().optional(),
+    nonOperational: z.boolean().default(false),
   })
   .strict()
   .refine((v) => isDebtWallet(v.type) || v.creditLimit == null, {
@@ -46,6 +49,7 @@ export const updateWalletSchema = z
     type: walletTypeSchema.optional(),
     openingBalance: moneySchema.optional(),
     creditLimit: limitSchema.nullable().optional(),
+    nonOperational: z.boolean().optional(),
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0, "Tidak ada perubahan")

@@ -1,6 +1,6 @@
 import { type Executor, transactions, wallets } from "@vynance/db"
 import type { TxSum, TxType, WalletType } from "@vynance/shared"
-import { and, asc, eq, isNotNull, isNull, sql, sum } from "drizzle-orm"
+import { and, asc, eq, gte, isNotNull, isNull, lte, sql, sum } from "drizzle-orm"
 
 /** Rekening tanpa saldo; saldo dihitung di service dari TxSum (BR-01). */
 type WalletRow = {
@@ -10,6 +10,7 @@ type WalletRow = {
   icon: string
   openingBalance: bigint
   creditLimit: bigint | null
+  nonOperational: boolean
   archivedAt: Date | null
 }
 
@@ -20,6 +21,7 @@ const cols = {
   icon: wallets.icon,
   openingBalance: wallets.openingBalance,
   creditLimit: wallets.creditLimit,
+  nonOperational: wallets.nonOperational,
   archivedAt: wallets.archivedAt,
 }
 
@@ -79,6 +81,30 @@ export class WalletsRepository {
     ]
   }
 
+  /**
+   * Uang yang keluar dari rekening non-operasional (mis. tabungan) dalam rentang tanggal: pengeluaran
+   * langsung dan transfer ke rekening operasional. Transfer antar-rekening non-operasional tidak dihitung.
+   */
+  async nonOperationalOutflow(bookId: string, from: string, to: string): Promise<bigint> {
+    const [row] = await this.db
+      .select({ total: sum(transactions.amount) })
+      .from(transactions)
+      .innerJoin(wallets, and(eq(wallets.id, transactions.walletId), eq(wallets.bookId, bookId)))
+      .where(
+        and(
+          eq(transactions.bookId, bookId),
+          isNull(transactions.deletedAt),
+          eq(wallets.nonOperational, true),
+          gte(transactions.txDate, from),
+          lte(transactions.txDate, to),
+          sql`(${transactions.type} = 'expense' OR (${transactions.type} = 'transfer' AND NOT EXISTS (
+            SELECT 1 FROM ${wallets} w2 WHERE w2.id = ${transactions.toWalletId} AND w2.is_non_operational
+          )))`,
+        ),
+      )
+    return BigInt(row?.total ?? "0")
+  }
+
   async hasTransactions(bookId: string, walletId: string): Promise<boolean> {
     const [row] = await this.db
       .select({ id: transactions.id })
@@ -102,6 +128,7 @@ export class WalletsRepository {
     icon: string
     openingBalance: bigint
     creditLimit: bigint | null
+    nonOperational: boolean
     createdBy: string
   }): Promise<void> {
     await this.db.insert(wallets).values(v)
@@ -116,6 +143,7 @@ export class WalletsRepository {
       icon: string
       openingBalance: bigint
       creditLimit: bigint | null
+      nonOperational: boolean
     }>,
   ): Promise<void> {
     await this.db

@@ -17,6 +17,7 @@ function input(): FinancialAnalysisInput {
         creditLimit: null,
         balance: "300000",
         limitUsageBp: null,
+        nonOperational: false,
         archivedAt: null,
       },
     ],

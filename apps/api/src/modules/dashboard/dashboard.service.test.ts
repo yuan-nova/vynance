@@ -25,6 +25,7 @@ describe("DashboardService", () => {
           ],
           summary: {},
         }),
+        nonOperationalOutflow: async () => "250000",
       } as never,
       plans: {
         get: async () => ({
@@ -37,7 +38,7 @@ describe("DashboardService", () => {
       transactions: {
         summary: async (_c: unknown, from: string, to: string) => {
           summaryRange = [from, to]
-          return { income: "6000000", expense: "800000" }
+          return { income: "6000000", expense: "800000", extraIncome: "0", extraExpense: "150000" }
         },
         list: async () => ({ data: [{ id: "t1" }], nextCursor: null }),
       } as never,
@@ -56,7 +57,12 @@ describe("DashboardService", () => {
     expect(summaryRange).toEqual(["2026-11-01", "2026-11-30"])
     // Rekening arsip tetap dihitung (BR-35): kas 5.000.000 + 999.
     expect(d.wealth).toEqual({ netWorth: "4000999", cash: "5000999", investments: "0", debt: "-1000000" })
-    expect(d.monthSummary).toEqual({ income: "6000000", expense: "800000" })
+    expect(d.monthSummary).toEqual({
+      income: "6000000",
+      expense: "800000",
+      extraExpense: "150000",
+      savingsUsed: "250000",
+    })
     expect(d.healthScore).toEqual({ score: 78, level: "good", levelLabel: "Baik" })
     expect(d.topBudgets.map((b) => b.categoryId)).toEqual(["c2", "c1"])
     expect(d.topBudgets.map((b) => b.usageBp)).toEqual([12_000, 2_000])
