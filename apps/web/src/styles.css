@@ -1377,6 +1377,16 @@ p {
   margin-top: 12px;
 }
 
+/* Di luar operasional & tabungan terpakai: terpisah dari angka operasional (tidak memotong anggaran). */
+.outside-ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
 .section-head {
   display: flex;
   align-items: baseline;

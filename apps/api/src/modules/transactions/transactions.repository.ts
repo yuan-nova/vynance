@@ -188,18 +188,16 @@ export class TransactionsRepository {
   }
 
   /**
-   * Σ uang masuk dan keluar dalam rentang tanggal (transfer & aset tidak dihitung).
-   * Transaksi extra (di luar operasional) tidak dihitung kecuali `includeExtra: true`
-   * (filter "Sertakan transaksi extra" di layar Transaksi).
+   * Σ uang masuk dan keluar dalam rentang tanggal (transfer & aset tidak dihitung), dipisah operasional
+   * dan extra (di luar operasional). Anggaran hanya memakai angka operasional.
    */
   async sumIncomeExpense(
     bookId: string,
     from: string,
     to: string,
-    opts: { includeExtra: boolean } = { includeExtra: false },
-  ): Promise<{ income: bigint; expense: bigint }> {
+  ): Promise<{ income: bigint; expense: bigint; extraIncome: bigint; extraExpense: bigint }> {
     const rows = await this.db
-      .select({ type: transactions.type, total: sum(transactions.amount) })
+      .select({ type: transactions.type, extra: transactions.extra, total: sum(transactions.amount) })
       .from(transactions)
       .where(
         and(
@@ -208,12 +206,17 @@ export class TransactionsRepository {
           gte(transactions.txDate, from),
           lte(transactions.txDate, to),
           sql`${transactions.type} in ('income', 'expense')`,
-          opts.includeExtra ? undefined : eq(transactions.extra, false),
         ),
       )
-      .groupBy(transactions.type)
-    const get = (t: TxType) => BigInt(rows.find((r) => r.type === t)?.total ?? "0")
-    return { income: get("income"), expense: get("expense") }
+      .groupBy(transactions.type, transactions.extra)
+    const get = (t: TxType, extra: boolean) =>
+      BigInt(rows.find((r) => r.type === t && Boolean(r.extra) === extra)?.total ?? "0")
+    return {
+      income: get("income", false),
+      expense: get("expense", false),
+      extraIncome: get("income", true),
+      extraExpense: get("expense", true),
+    }
   }
 
   /** BR-10: Σ uang keluar per kategori dalam rentang tanggal. Transaksi extra tidak memotong anggaran. */

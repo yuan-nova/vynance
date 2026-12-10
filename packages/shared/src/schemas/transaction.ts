@@ -132,7 +132,13 @@ export const transactionListQuerySchema = z
 export type TransactionListQuery = z.infer<typeof transactionListQuerySchema>
 
 /** Ringkasan masuk/keluar suatu rentang (transfer & aset tidak dihitung, PB-02). */
-export const transactionSummarySchema = z.object({ income: z.string(), expense: z.string() })
+/** `income`/`expense` = operasional (+ extra bila diminta); `extra*` = di luar operasional, selalu terpisah. */
+export const transactionSummarySchema = z.object({
+  income: z.string(),
+  expense: z.string(),
+  extraIncome: z.string(),
+  extraExpense: z.string(),
+})
 export type TransactionSummary = z.infer<typeof transactionSummarySchema>
 
 export const transactionSummaryQuerySchema = z
