@@ -18,7 +18,6 @@ import { ErrorState, Skeleton } from "@/components/States"
 import { TopBar } from "@/components/TopBar"
 import {
   AttachmentPreview,
-  advisorFileUrl,
   useAdvisorChat,
   useAdvisorConsent,
   useAdvisorDecision,
@@ -407,11 +406,7 @@ function AdvisorChat({ bookId, bookName }: { bookId: string; bookName: string })
                               className="chat-file-card"
                               onClick={() => setPreview({ ...file, mime: file.mime ?? null, size: file.size ?? null })}
                             >
-                              {file.fileId && file.mime?.startsWith("image/") ? (
-                                <img src={advisorFileUrl(bookId, file.fileId)} alt="" loading="lazy" />
-                              ) : (
-                                <Icon name="doc" size={24} />
-                              )}
+                              <Icon name={file.mime?.startsWith("image/") ? "camera" : "doc"} size={24} />
                               <span>
                                 <strong>{file.name}</strong>
                                 <small>
