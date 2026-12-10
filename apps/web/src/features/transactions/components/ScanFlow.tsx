@@ -73,14 +73,29 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
     )
   }
 
-  const onFile = async (file: File | undefined) => {
-    if (!file) return
+  const onFiles = async (files: File[]) => {
+    if (!files.length) return
+    if (files.length > 5) {
+      setError("Pilih maksimal 5 gambar sekaligus.")
+      return
+    }
     setError(null)
     setProgress(0)
     try {
-      const t = await vision.mutateAsync(file)
+      const results: string[] = []
+      const failures: string[] = []
+      for (const [index, file] of files.entries()) {
+        try {
+          results.push(await vision.mutateAsync(file))
+        } catch (e) {
+          failures.push(`${file.name}: ${e instanceof Error ? e.message : "Gambar gagal dibaca"}`)
+        }
+        setProgress((index + 1) / files.length)
+      }
+      const t = results.join("\n\n")
       setText(t)
-      parse(t)
+      if (results.length) parse(t)
+      if (failures.length) setError(failures.join("\n"))
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gambar gagal dibaca. Tempel teks struk atau mutasi sebagai gantinya.")
     } finally {
@@ -142,10 +157,14 @@ export function ScanFlow({ bookId, onSaved }: ScanFlowProps) {
           <input
             type="file"
             accept="image/*"
-            capture="environment"
+            multiple
             className="sr-only"
             disabled={progress !== null || !consent.data?.consentedAt}
-            onChange={(e) => void onFile(e.target.files?.[0])}
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? [])
+              e.target.value = ""
+              void onFiles(files)
+            }}
           />
           {progress !== null ? `Membaca gambar… ${Math.round(progress * 100)}%` : "Pilih atau ambil foto"}
         </label>

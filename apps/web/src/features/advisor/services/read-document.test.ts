@@ -27,7 +27,7 @@ test("gambar selalu melalui pembaca vision; kegagalan tidak beralih ke OCR lokal
     },
   })
   try {
-    const file = new File(["image"], "struk.png")
+    const file = new File(["image"], "struk.bmp")
     let sent = ""
     const extracted = await readChatDocument(file, async (image) => {
       sent = image
@@ -57,5 +57,28 @@ test("gambar selalu melalui pembaca vision; kegagalan tidak beralih ke OCR lokal
     else Reflect.deleteProperty(globalThis, "createImageBitmap")
     if (documentDescriptor) Object.defineProperty(globalThis, "document", documentDescriptor)
     else Reflect.deleteProperty(globalThis, "document")
+  }
+})
+
+test("screenshot PNG dikirim tanpa decode bitmap atau canvas di mobile", async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "createImageBitmap")
+  Object.defineProperty(globalThis, "createImageBitmap", {
+    configurable: true,
+    value: () => {
+      throw new Error("low memory")
+    },
+  })
+  try {
+    const file = new File([new Uint8Array([137, 80, 78, 71])], "screenshot.png", { type: "image/png" })
+    let sent = ""
+    const result = await readChatDocument(file, async (image) => {
+      sent = image
+      return "Transaksi screenshot"
+    })
+    expect(sent).toBe("data:image/png;base64,iVBORw==")
+    expect(result.text).toBe("Transaksi screenshot")
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "createImageBitmap", descriptor)
+    else Reflect.deleteProperty(globalThis, "createImageBitmap")
   }
 })

@@ -18,10 +18,39 @@ function checkArchive(data: ArrayBuffer) {
 }
 async function imageText(image: File | Blob, ai?: (data: string) => Promise<string>) {
   if (ai) {
-    const bitmap = await createImageBitmap(image)
+    // Screenshots can expand to hundreds of MB when decoded. Send supported
+    // compressed images directly while staying below the vision request limit.
+    const extension = image instanceof File ? image.name.split(".").pop()?.toLowerCase() : undefined
+    const mime =
+      image.type ||
+      ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" } as Record<string, string>)[
+        extension ?? ""
+      ]
+    if (["image/png", "image/jpeg", "image/webp"].includes(mime ?? "") && image.size <= 5 * 1024 * 1024) {
+      const bytes = new Uint8Array(await image.arrayBuffer())
+      const parts: string[] = []
+      for (let i = 0; i < bytes.length; i += 8192) parts.push(String.fromCharCode(...bytes.subarray(i, i + 8192)))
+      return ai(`data:${mime};base64,${btoa(parts.join(""))}`)
+    }
+    // PNG screenshots expose dimensions without decoding the pixel buffer.
+    // Ask the decoder for the final size rather than allocating the full image.
+    const header = new DataView(await image.slice(0, 24).arrayBuffer())
+    let options: ImageBitmapOptions | undefined
+    if (header.byteLength >= 24 && header.getUint32(0) === 0x89504e47 && header.getUint32(4) === 0x0d0a1a0a) {
+      const width = header.getUint32(16)
+      const height = header.getUint32(20)
+      if (width && height) {
+        const ratio = Math.min(1, 1800 / Math.max(width, height))
+        options = {
+          resizeWidth: Math.max(1, Math.round(width * ratio)),
+          resizeHeight: Math.max(1, Math.round(height * ratio)),
+        }
+      }
+    }
+    const bitmap = await createImageBitmap(image, options)
+    const canvas = document.createElement("canvas")
     try {
       const ratio = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height))
-      const canvas = document.createElement("canvas")
       canvas.width = Math.round(bitmap.width * ratio)
       canvas.height = Math.round(bitmap.height * ratio)
       const context = canvas.getContext("2d")
@@ -30,6 +59,8 @@ async function imageText(image: File | Blob, ai?: (data: string) => Promise<stri
       return ai(canvas.toDataURL("image/jpeg", 0.85))
     } finally {
       bitmap.close()
+      canvas.width = 0
+      canvas.height = 0
     }
   }
   throw new Error("Pembaca gambar AI belum tersedia. Coba lagi nanti.")

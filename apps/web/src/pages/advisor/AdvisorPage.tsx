@@ -255,13 +255,15 @@ function AdvisorChat({ bookId, bookName }: { bookId: string; bookName: string })
     clear = useClearAdvisorHistory(bookId),
     read = useReadAdvisorFile(bookId)
   const [draft, setDraft] = useState(""),
+    [attaching, setAttaching] = useState(false),
     [attachments, setAttachments] = useState<AdvisorAttachment[]>([]),
     [preview, setPreview] = useState<AdvisorFilePreview | null>(null),
     [clearOpen, setClearOpen] = useState(false)
   const end = useRef<HTMLDivElement>(null),
-    input = useRef<HTMLTextAreaElement>(null)
+    input = useRef<HTMLTextAreaElement>(null),
+    attachingRef = useRef(false)
   const turns = history.data ?? [],
-    busy = chat.isPending || decision.isPending || read.isPending || clear.isPending
+    busy = chat.isPending || decision.isPending || attaching || read.isPending || clear.isPending
   useAdvisorScroll(end, history.isSuccess ? turns.length : -1)
   const report = (e: unknown) =>
     showSnackbar(e instanceof Error ? e.message : "Terjadi kesalahan. Coba lagi.", { tone: "error" })
@@ -284,19 +286,23 @@ function AdvisorChat({ bookId, bookName }: { bookId: string; bookName: string })
     )
   }
   const attach = async (files: FileList | null) => {
-    if (!files) return
+    if (!files || attachingRef.current) return
     if (files.length + attachments.length > 5) {
       report(new Error("Maksimal 5 lampiran per pesan."))
       return
     }
     const loaded: AdvisorAttachment[] = []
+    attachingRef.current = true
+    setAttaching(true)
     for (const file of Array.from(files))
       try {
         loaded.push(await read.mutateAsync({ file }))
       } catch (e) {
         report(e)
       }
-    setAttachments((previous) => [...previous, ...loaded.filter((file) => !previous.some((p) => p.name === file.name))])
+    setAttachments((previous) => [...previous, ...loaded])
+    attachingRef.current = false
+    setAttaching(false)
   }
   return (
     <>
@@ -493,7 +499,7 @@ function AdvisorChat({ bookId, bookName }: { bookId: string; bookName: string })
             {attachments.length ? (
               <ul className="chat-attachments">
                 {attachments.map((file, i) => (
-                  <li key={file.name}>
+                  <li key={file.fileId ?? file.name}>
                     <button
                       type="button"
                       className="chat-draft-file"
