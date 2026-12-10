@@ -285,8 +285,8 @@ function AdvisorChat({ bookId, bookName }: { bookId: string; bookName: string })
       },
     )
   }
-  const attach = async (files: FileList | null) => {
-    if (!files || attachingRef.current) return
+  const attach = async (files: File[]) => {
+    if (!files.length || attachingRef.current || busy) return
     if (files.length + attachments.length > 5) {
       report(new Error("Maksimal 5 lampiran per pesan."))
       return
@@ -294,7 +294,7 @@ function AdvisorChat({ bookId, bookName }: { bookId: string; bookName: string })
     const loaded: AdvisorAttachment[] = []
     attachingRef.current = true
     setAttaching(true)
-    for (const file of Array.from(files))
+    for (const file of files)
       try {
         loaded.push(await read.mutateAsync({ file }))
       } catch (e) {
@@ -532,21 +532,45 @@ function AdvisorChat({ bookId, bookName }: { bookId: string; bookName: string })
               value={draft}
               disabled={chat.isPending}
               onChange={(e) => setDraft(e.target.value)}
+              onPaste={(e) => {
+                const files = Array.from(e.clipboardData.files)
+                if (!files.length) return
+                e.preventDefault()
+                void attach(files)
+              }}
             />
             <div className="chat-composer-actions">
               <label className="chat-attach">
                 <input
                   type="file"
                   multiple
+                  accept="image/*"
+                  aria-label="Lampirkan foto"
+                  disabled={busy || attachments.length >= 5}
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? [])
+                    e.target.value = ""
+                    void attach(files)
+                  }}
+                />
+                <Icon name="camera" />
+                <span>Foto</span>
+              </label>
+              <label className="chat-attach">
+                <input
+                  type="file"
+                  multiple
+                  aria-label="Lampirkan berkas"
                   accept=".png,.jpg,.jpeg,.webp,.bmp,.pdf,.docx,.xlsx,.csv,.tsv,.txt,.md,.json,.xml,.log,.yaml,.yml"
                   disabled={busy || attachments.length >= 5}
                   onChange={(e) => {
-                    void attach(e.target.files)
+                    const files = Array.from(e.target.files ?? [])
                     e.target.value = ""
+                    void attach(files)
                   }}
                 />
                 <Icon name="plus" />
-                <span>{read.isPending ? "Membaca…" : "Lampirkan"}</span>
+                <span>{attaching ? "Membaca…" : "Berkas"}</span>
               </label>
               <Button
                 icon="send"
@@ -562,6 +586,10 @@ function AdvisorChat({ bookId, bookName }: { bookId: string; bookName: string })
 
               <p className="chat-file-hint">
                 Gambar, PDF, DOCX, XLSX, CSV, TXT · Maks. 5 berkas, 10 MB/berkas, PDF 20 halaman.
+              </p>
+              <p className="chat-file-hint">
+                Untuk screenshot, pilih Foto. Jika pemilih file menutup browser, salin gambar lalu tempel di kolom
+                pesan. Jika gambar tidak bisa ditempel, buka Vynance di browser lain dan coba lagi.
               </p>
             </details>
           </form>
