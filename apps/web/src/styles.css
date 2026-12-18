@@ -3053,13 +3053,12 @@ p {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.op-balance-foot {
-  margin-top: 8px;
-  padding-top: 8px;
+.op-balance-group + .op-balance-group,
+.op-balance > p + .op-balance-group {
+  margin-top: 12px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.op-balance-sublist {
-  margin-top: 4px;
-  padding-top: 0;
-  border-top: 0;
+.op-balance-empty {
+  margin: 4px 0 0;
 }

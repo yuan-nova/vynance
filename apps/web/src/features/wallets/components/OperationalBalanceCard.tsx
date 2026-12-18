@@ -7,52 +7,71 @@ type OperationalBalanceCardProps = {
   expenseByWallet: Map<string, bigint> | null
 }
 
-/**
- * Saldo operasional: saldo tiap rekening operasional beserta totalnya, lalu pengeluaran bulan ini
- * dari tiap rekening lain (bukan operasional) secara terpisah, tidak digabung ke satu angka.
- */
-export function OperationalBalanceCard({ wallets, expenseByWallet }: OperationalBalanceCardProps) {
-  const operational = wallets.filter((w) => w.operational && !w.archivedAt)
-  const others = expenseByWallet
-    ? wallets
-        .filter((w) => !w.operational)
-        .map((w) => ({ wallet: w, amount: expenseByWallet.get(w.id) ?? 0n }))
-        .filter((x) => x.amount > 0n)
-    : []
-  if (operational.length === 0) return null
-  const total = operational.reduce((sum, w) => sum + BigInt(w.balance), 0n)
+type Line = { id: string; name: string; amount: bigint }
+
+function Group({ title, lines, tone }: { title: string; lines: Line[]; tone: "ink" | "exp" }) {
+  const total = lines.reduce((sum, l) => sum + l.amount, 0n)
   return (
-    <section className="card op-balance" aria-label="Saldo operasional">
+    <div className="op-balance-group">
       <div className="op-balance-head">
-        <span className="row-sub">Saldo operasional</span>
+        <span className="row-sub">{title}</span>
         <strong>
-          <Money value={total} tone={total < 0n ? "exp" : "ink"} />
+          <Money value={total} tone={tone === "ink" && total < 0n ? "exp" : tone} />
         </strong>
       </div>
-      <ul className="op-balance-list">
-        {operational.map((w) => {
-          const balance = BigInt(w.balance)
-          return (
-            <li key={w.id}>
-              <span>{w.name}</span>
-              <Money value={balance} tone={balance < 0n ? "exp" : "ink"} />
+      {lines.length > 0 ? (
+        <ul className="op-balance-list">
+          {lines.map((l) => (
+            <li key={l.id}>
+              <span>{l.name}</span>
+              <Money value={l.amount} tone={tone === "ink" && l.amount < 0n ? "exp" : tone} />
             </li>
-          )
-        })}
-      </ul>
-      {others.length > 0 ? (
+          ))}
+        </ul>
+      ) : (
+        <p className="row-sub op-balance-empty">Belum ada pengeluaran bulan ini.</p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Saldo operasional dan pengeluaran bulan ini, dipisah antara rekening operasional dan rekening lain,
+ * masing-masing dengan rincian per rekening.
+ */
+export function OperationalBalanceCard({ wallets, expenseByWallet }: OperationalBalanceCardProps) {
+  const active = wallets.filter((w) => !w.archivedAt)
+  if (active.length === 0) return null
+  const operational = active.filter((w) => w.operational)
+  const expenseLines = (list: Wallet[]): Line[] =>
+    list.map((w) => ({ id: w.id, name: w.name, amount: expenseByWallet?.get(w.id) ?? 0n })).filter((l) => l.amount > 0n)
+  const opIds = new Set(operational.map((w) => w.id))
+  // Rekening lain termasuk yang diarsipkan bila masih ada pengeluaran bulan ini.
+  const others = wallets.filter((w) => !opIds.has(w.id))
+  return (
+    <section className="card op-balance" aria-label="Saldo dan pengeluaran per rekening">
+      {operational.length > 0 ? (
+        <Group
+          title="Saldo operasional"
+          tone="ink"
+          lines={operational.map((w) => ({ id: w.id, name: w.name, amount: BigInt(w.balance) }))}
+        />
+      ) : (
+        <p className="row-sub">
+          Belum ada rekening operasional. Centang "Rekening operasional" di menu Rekening untuk melihat saldo
+          operasionalmu.
+        </p>
+      )}
+      {expenseByWallet ? (
         <>
-          <div className="op-balance-head op-balance-foot">
-            <span className="row-sub">Pengeluaran bulan ini dari rekening lain</span>
-          </div>
-          <ul className="op-balance-list op-balance-sublist">
-            {others.map(({ wallet, amount }) => (
-              <li key={wallet.id}>
-                <span>{wallet.name}</span>
-                <Money value={amount} tone="exp" />
-              </li>
-            ))}
-          </ul>
+          {operational.length > 0 ? (
+            <Group title="Pengeluaran rekening operasional" tone="exp" lines={expenseLines(operational)} />
+          ) : null}
+          <Group
+            title={operational.length > 0 ? "Pengeluaran rekening lain" : "Pengeluaran per rekening"}
+            tone="exp"
+            lines={expenseLines(others)}
+          />
         </>
       ) : null}
     </section>
