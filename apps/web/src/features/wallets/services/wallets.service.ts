@@ -29,6 +29,8 @@ export async function createWallet(bookId: string, input: CreateWalletInput): Pr
       type: input.type,
       openingBalance: moneyToJson(input.openingBalance),
       creditLimit: money(input.creditLimit),
+      nonOperational: input.nonOperational,
+      operational: input.operational,
     },
   })
   await ensureOk(res)
@@ -43,6 +45,8 @@ export async function updateWallet(bookId: string, id: string, input: UpdateWall
       type: input.type,
       openingBalance: input.openingBalance === undefined ? undefined : moneyToJson(input.openingBalance),
       creditLimit: money(input.creditLimit),
+      nonOperational: input.nonOperational,
+      operational: input.operational,
     },
   })
   await ensureOk(res)
