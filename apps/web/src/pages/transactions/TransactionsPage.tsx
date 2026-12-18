@@ -34,7 +34,7 @@ import {
   useTransactionList,
   useTransactionSummary,
 } from "@/features/transactions"
-import { useWallets } from "@/features/wallets"
+import { OperationalBalanceCard, useWallets } from "@/features/wallets"
 import { useDebouncedCallback } from "@/lib/hooks/useDebouncedCallback"
 import { useLoadAllPages } from "@/lib/hooks/useLoadAllPages"
 import { showSnackbar } from "@/lib/snackbar"
@@ -180,6 +180,14 @@ export function TransactionsPage() {
         spendingCap={plan.data ? (plan.data.spendingCap === null ? null : BigInt(plan.data.spendingCap)) : undefined}
         expenseBudget={expenseBudget}
       />
+      {wallets.data ? (
+        <OperationalBalanceCard
+          wallets={wallets.data.wallets}
+          expenseByWallet={
+            summary.data ? new Map(summary.data.expenseByWallet.map((x) => [x.walletId, BigInt(x.amount)])) : null
+          }
+        />
+      ) : null}
       {!search.extra && extraExpense > 0n ? (
         <p className="row-sub outside-ops">
           <span>

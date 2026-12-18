@@ -11,6 +11,7 @@ type WalletRow = {
   openingBalance: bigint
   creditLimit: bigint | null
   nonOperational: boolean
+  operational: boolean
   archivedAt: Date | null
 }
 
@@ -22,6 +23,7 @@ const cols = {
   openingBalance: wallets.openingBalance,
   creditLimit: wallets.creditLimit,
   nonOperational: wallets.nonOperational,
+  operational: wallets.operational,
   archivedAt: wallets.archivedAt,
 }
 
@@ -129,6 +131,7 @@ export class WalletsRepository {
     openingBalance: bigint
     creditLimit: bigint | null
     nonOperational: boolean
+    operational: boolean
     createdBy: string
   }): Promise<void> {
     await this.db.insert(wallets).values(v)
@@ -144,6 +147,7 @@ export class WalletsRepository {
       openingBalance: bigint
       creditLimit: bigint | null
       nonOperational: boolean
+      operational: boolean
     }>,
   ): Promise<void> {
     await this.db

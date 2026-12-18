@@ -218,6 +218,13 @@
       "when": 1796900171359,
       "tag": "0030_wallets_non_operational",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "5",
+      "when": 1797572322245,
+      "tag": "0031_wallets_operational",
+      "breakpoints": true
     }
   ]
 }

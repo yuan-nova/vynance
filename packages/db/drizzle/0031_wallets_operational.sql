@@ -1,0 +1,1 @@
+ALTER TABLE `wallets` ADD `is_operational` boolean DEFAULT false NOT NULL;

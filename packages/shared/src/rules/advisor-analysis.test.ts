@@ -18,6 +18,7 @@ function input(): FinancialAnalysisInput {
         balance: "300000",
         limitUsageBp: null,
         nonOperational: false,
+        operational: false,
         archivedAt: null,
       },
     ],

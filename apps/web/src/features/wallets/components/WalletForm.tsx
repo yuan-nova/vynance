@@ -20,6 +20,7 @@ type Values = {
   openingBalance: bigint
   creditLimit: bigint | null
   nonOperational: boolean
+  operational: boolean
 }
 type Fields = "name" | "type" | "openingBalance" | "creditLimit"
 
@@ -40,6 +41,7 @@ export function WalletForm({ initial, pending, submitLabel, onSubmit, onDelete }
   const [opening, setOpening] = useState<bigint | null>(initial ? BigInt(initial.openingBalance) : 0n)
   const [limit, setLimit] = useState<bigint | null>(initial?.creditLimit ? BigInt(initial.creditLimit) : null)
   const [nonOperational, setNonOperational] = useState(initial?.nonOperational ?? false)
+  const [operational, setOperational] = useState(initial?.operational ?? false)
   const [errors, setErrors] = useState<Partial<Record<Fields | "form", string>>>({})
   const debt = isDebtWallet(type)
 
@@ -64,6 +66,7 @@ export function WalletForm({ initial, pending, submitLabel, onSubmit, onDelete }
         openingBalance: parsed.data.openingBalance,
         creditLimit: parsed.data.creditLimit ?? null,
         nonOperational: !debt && nonOperational,
+        operational: operational && !(nonOperational && !debt),
       },
       (err) => {
         const { fields, formError } = splitApiError(err, ["name", "type", "openingBalance", "creditLimit"] as const)
@@ -101,6 +104,14 @@ export function WalletForm({ initial, pending, submitLabel, onSubmit, onDelete }
           onChange={setNonOperational}
         />
       )}
+      {debt || !nonOperational ? (
+        <CheckboxField
+          label="Rekening operasional"
+          hint="Saldonya dijumlah di widget Saldo operasional pada halaman Transaksi."
+          checked={operational}
+          onChange={setOperational}
+        />
+      ) : null}
       {errors.form ? (
         <p className="field-error" role="alert">
           {errors.form}

@@ -138,6 +138,8 @@ export const transactionSummarySchema = z.object({
   expense: z.string(),
   extraIncome: z.string(),
   extraExpense: z.string(),
+  /** Pengeluaran per rekening (extra maupun tidak, tanpa transfer). */
+  expenseByWallet: z.array(z.object({ walletId: z.string(), amount: z.string() })),
 })
 export type TransactionSummary = z.infer<typeof transactionSummarySchema>
 

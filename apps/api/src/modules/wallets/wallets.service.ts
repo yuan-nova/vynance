@@ -36,6 +36,7 @@ function toWallet(row: Row, balance: bigint): Wallet {
     balance: moneyToJson(balance),
     limitUsageBp: isDebtWallet(row.type) ? limitUsageBp(balance, row.creditLimit) : null,
     nonOperational: row.nonOperational,
+    operational: row.operational,
     archivedAt: row.archivedAt?.toISOString() ?? null,
   }
 }
@@ -86,6 +87,8 @@ export class WalletsService {
         openingBalance: input.openingBalance,
         creditLimit: isDebtWallet(input.type) ? (input.creditLimit ?? null) : null,
         nonOperational: input.nonOperational,
+        // Rekening non-operasional tidak bisa sekaligus operasional.
+        operational: input.operational && !input.nonOperational,
         createdBy: ctx.userId,
       })
       await this.log(r, ctx, "wallet.created", id, input.name)
@@ -105,6 +108,8 @@ export class WalletsService {
         ...(input.type !== undefined ? { type: input.type, icon: WALLET_TYPE_ICON[input.type] } : {}),
         ...(input.openingBalance !== undefined ? { openingBalance: input.openingBalance } : {}),
         ...(input.nonOperational !== undefined ? { nonOperational: input.nonOperational } : {}),
+        ...(input.operational !== undefined ? { operational: input.operational && input.nonOperational !== true } : {}),
+        ...(input.nonOperational === true ? { operational: false } : {}),
         // Pindah ke tipe non-utang menghapus limit.
         ...(!isDebtWallet(type)
           ? { creditLimit: null }

@@ -111,6 +111,7 @@ export class BooksService {
         openingBalance: 0n,
         creditLimit: w.creditLimit,
         nonOperational: false,
+        operational: false,
         createdBy: userId,
       })
     }

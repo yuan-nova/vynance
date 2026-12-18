@@ -219,6 +219,24 @@ export class TransactionsRepository {
     }
   }
 
+  /** Σ pengeluaran (extra maupun tidak) per rekening dalam rentang tanggal. Transfer tidak dihitung. */
+  async sumExpenseByWallet(bookId: string, from: string, to: string): Promise<Record<string, bigint>> {
+    const rows = await this.db
+      .select({ walletId: transactions.walletId, total: sum(transactions.amount) })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.bookId, bookId),
+          isNull(transactions.deletedAt),
+          eq(transactions.type, "expense"),
+          gte(transactions.txDate, from),
+          lte(transactions.txDate, to),
+        ),
+      )
+      .groupBy(transactions.walletId)
+    return Object.fromEntries(rows.map((r) => [r.walletId, BigInt(r.total ?? "0")]))
+  }
+
   /** BR-10: Σ uang keluar per kategori dalam rentang tanggal. Transaksi extra tidak memotong anggaran. */
   async sumExpenseByCategory(bookId: string, from: string, to: string): Promise<Record<string, bigint>> {
     const rows = await this.db

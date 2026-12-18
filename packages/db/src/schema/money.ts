@@ -31,6 +31,8 @@ export const wallets = mysqlTable(
     creditLimit: money("credit_limit"),
     /** Rekening di luar operasional rumah tangga (mis. tabungan): pengeluarannya otomatis jadi transaksi extra. */
     nonOperational: boolean("is_non_operational").notNull().default(false),
+    /** Rekening operasional: saldonya dijumlah di widget Saldo operasional (Transaksi). */
+    operational: boolean("is_operational").notNull().default(false),
     archivedAt: timestamp("archived_at"),
     ...audit,
   },

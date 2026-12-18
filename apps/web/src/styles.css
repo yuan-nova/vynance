@@ -3027,3 +3027,39 @@ p {
 .advisor-instruction-preview {
   overflow-wrap: anywhere;
 }
+
+/* Saldo operasional (Transaksi) */
+.op-balance-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.op-balance-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+.op-balance-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.875rem;
+}
+.op-balance-list li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.op-balance-foot {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.op-balance-sublist {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+}

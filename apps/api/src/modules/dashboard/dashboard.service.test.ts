@@ -38,7 +38,7 @@ describe("DashboardService", () => {
       transactions: {
         summary: async (_c: unknown, from: string, to: string) => {
           summaryRange = [from, to]
-          return { income: "6000000", expense: "800000", extraIncome: "0", extraExpense: "150000" }
+          return { income: "6000000", expense: "800000", extraIncome: "0", extraExpense: "150000", expenseByWallet: [] }
         },
         list: async () => ({ data: [{ id: "t1" }], nextCursor: null }),
       } as never,

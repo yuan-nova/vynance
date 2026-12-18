@@ -42,6 +42,7 @@ type Deps = {
     | "categoryUsage"
     | "list"
     | "sumIncomeExpense"
+    | "sumExpenseByWallet"
     | "sumExpenseByCategory"
     | "detail"
   >
@@ -231,12 +232,16 @@ export class TransactionsService {
    * Angka extra selalu dikirim terpisah agar pengeluaran di luar operasional tetap terlihat, bukan hilang.
    */
   async summary(ctx: ServiceCtx, from: string, to: string, includeExtra = false): Promise<TransactionSummary> {
-    const s = await this.d.transactions.sumIncomeExpense(ctx.bookId, from, to)
+    const [s, byWallet] = await Promise.all([
+      this.d.transactions.sumIncomeExpense(ctx.bookId, from, to),
+      this.d.transactions.sumExpenseByWallet(ctx.bookId, from, to),
+    ])
     return {
       income: (includeExtra ? s.income + s.extraIncome : s.income).toString(),
       expense: (includeExtra ? s.expense + s.extraExpense : s.expense).toString(),
       extraIncome: s.extraIncome.toString(),
       extraExpense: s.extraExpense.toString(),
+      expenseByWallet: Object.entries(byWallet).map(([walletId, amount]) => ({ walletId, amount: amount.toString() })),
     }
   }
 
